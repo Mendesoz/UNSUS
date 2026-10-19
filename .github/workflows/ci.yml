@@ -1,0 +1,94 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  banco:
+    name: Banco (migrações e testes)
+    runs-on: ubuntu-latest
+    services:
+      db:
+        image: postgres:16
+        env:
+          POSTGRES_USER: pep_owner
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: pep_teste
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U pep_owner -d pep_teste"
+          --health-interval 3s --health-timeout 3s --health-retries 20
+    env:
+      PGHOST: localhost
+      PGUSER: pep_owner
+      PGPASSWORD: ci
+      PGDATABASE: pep_teste
+    steps:
+      - uses: actions/checkout@v4
+      - name: Cliente do Postgres
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client
+      - name: Aplicar migrações
+        run: sh db/migrate.sh
+      - name: Migrações são idempotentes
+        run: sh db/migrate.sh
+      - name: Testes do banco
+        run: sh db/test.sh
+      - name: Seed sintético aplica sem erro
+        run: for f in db/seed/*.sql; do psql -X -q -v ON_ERROR_STOP=1 -f "$f"; done
+
+  migracoes-imutaveis:
+    name: Migrações antigas não mudam
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Comparar com a branch de destino
+        run: |
+          alteradas=$(git diff --name-status "origin/${{ github.base_ref }}...HEAD" -- db/migrations | awk '$1 ~ /^(M|D|R)/ {print $2}')
+          if [ -n "$alteradas" ]; then
+            echo "Migrações já existentes foram alteradas ou removidas:"
+            echo "$alteradas"
+            exit 1
+          fi
+
+  segredos:
+    name: Varredura de segredos
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  codigo:
+    name: Código (lint, tipos e testes)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Projeto Node ainda não existe
+        if: hashFiles('package.json') == ''
+        run: echo "Sem package.json; etapa pulada."
+      - uses: pnpm/action-setup@v4
+        if: hashFiles('package.json') != ''
+      - uses: actions/setup-node@v4
+        if: hashFiles('package.json') != ''
+        with:
+          node-version: 22
+          cache: pnpm
+      - if: hashFiles('package.json') != ''
+        run: pnpm install --frozen-lockfile
+      - if: hashFiles('package.json') != ''
+        run: pnpm -r --if-present lint
+      - if: hashFiles('package.json') != ''
+        run: pnpm -r --if-present typecheck
+      - if: hashFiles('package.json') != ''
+        run: pnpm -r --if-present test

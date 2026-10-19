@@ -1,0 +1,47 @@
+# Comandos do projeto. Rode "make" para ver a lista.
+
+DC   := docker compose
+EXEC := $(DC) exec -T db
+
+.DEFAULT_GOAL := ajuda
+.PHONY: ajuda setup dev up down db-migrate db-seed db-reset db-test psql check logs
+
+ajuda: ## Mostra esta lista
+	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-12s %s\n", $$1, $$2}'
+
+setup: ## Primeira vez: cria o .env, liga os hooks do git e baixa as imagens
+	@sh scripts/setup.sh
+
+dev: up db-migrate db-seed ## Sobe tudo, aplica migrações e carrega dados sintéticos
+	@echo "  ambiente pronto: Postgres :5432, Keycloak :8080, Redis :6379"
+
+up: ## Sobe os containers e espera ficarem saudáveis
+	@$(DC) up -d --wait
+
+down: ## Para os containers (os dados ficam)
+	@$(DC) down
+
+db-migrate: ## Aplica as migrações pendentes no banco de desenvolvimento
+	@$(EXEC) sh /db/migrate.sh
+
+db-seed: ## Carrega os dados sintéticos
+	@$(EXEC) sh -c 'for f in /db/seed/*.sql; do psql -X -q -v ON_ERROR_STOP=1 -f "$$f"; done'
+	@echo "  dados sintéticos carregados"
+
+db-reset: ## Apaga e recria o banco de desenvolvimento do zero
+	@$(EXEC) sh -c 'psql -X -q -d postgres -c "drop database if exists \"$$PGDATABASE\" with (force)" -c "create database \"$$PGDATABASE\""'
+	@$(MAKE) -s db-migrate db-seed
+
+db-test: ## Cria um banco descartável, aplica as migrações e roda os testes
+	@$(EXEC) psql -X -q -d postgres -c "drop database if exists pep_teste with (force)" -c "create database pep_teste"
+	@$(EXEC) env PGDATABASE=pep_teste sh /db/migrate.sh
+	@$(EXEC) env PGDATABASE=pep_teste sh /db/test.sh
+
+psql: ## Abre o psql no banco de desenvolvimento
+	@$(DC) exec db psql
+
+check: db-test ## Tudo que o CI roda: testes do banco e, quando existir, lint e testes do código
+	@if [ -f package.json ]; then pnpm -r --if-present lint && pnpm -r --if-present typecheck && pnpm -r --if-present test; fi
+
+logs: ## Mostra os logs dos containers
+	@$(DC) logs -f --tail=100

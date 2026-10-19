@@ -1,0 +1,28 @@
+#!/bin/sh
+# Barreiras que rodam em todo commit, com ou sem Claude Code.
+
+# 1. Nunca commitar .env (o .env.example pode)
+env_no_commit=$(git diff --cached --name-only --diff-filter=ACMR | grep -E '(^|/)\.env($|\.)' | grep -v '\.env\.example$')
+if [ -n "$env_no_commit" ]; then
+  printf 'Bloqueado: arquivo de segredos no commit:\n%s\n' "$env_no_commit" >&2
+  exit 1
+fi
+
+# 2. Migração já commitada não muda nem some
+migracoes_alteradas=$(git diff --cached --name-status -- db/migrations | awk '$1 ~ /^(M|D|R)/ {print $2}')
+if [ -n "$migracoes_alteradas" ]; then
+  printf 'Bloqueado: migração já commitada foi alterada ou removida:\n%s\nCrie uma nova migração com o próximo número.\n' "$migracoes_alteradas" >&2
+  exit 1
+fi
+
+# 3. Varredura de segredos, se o gitleaks estiver instalado
+if command -v gitleaks >/dev/null 2>&1; then
+  gitleaks git --pre-commit --staged --redact --no-banner || exit 1
+fi
+
+# 4. Lint e formatação do código, quando o projeto Node existir
+if [ -f package.json ] && command -v pnpm >/dev/null 2>&1; then
+  pnpm -s run --if-present precommit || exit 1
+fi
+
+exit 0

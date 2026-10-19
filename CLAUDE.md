@@ -1,0 +1,103 @@
+# PEP — instruções para o Claude Code
+
+Prontuário eletrônico (PEP) em nuvem, multi-tenant, com **um único modelo de dados para SUS, convênio e particular**. A tese do produto é a **portabilidade**: o histórico do paciente entra inteiro quando o cliente chega e sai inteiro quando ele vai embora.
+
+Documentação completa: `docs/arquitetura.md`. O schema atual é a soma das migrações em `db/migrations/`.
+
+## Fases
+
+| Fase | Escopo | Critério de pronto |
+| --- | --- | --- |
+| 0 — Fundação e portabilidade | Monorepo, Docker, Keycloak com MFA, tenants com RLS, `log_acesso`, terminologias, modelo compatível com o SUS, exportação FHIR | Testes de isolamento passando e um prontuário completo exportado em FHIR válido |
+| 1 — Clínica (MVP) | Agenda, atendimento, receita/atestado com ICP-Brasil, financeiro, TISS, importadores | Clínicas pagando e uma migração real sem perda de histórico |
+| 2 — Atenção Básica | CNES, CADSUS, CIAP-2, LEDI → SISAB, app do ACS, vacinação, RNDS, importador do PEC e-SUS | UBS piloto e lotes LEDI aceitos no SISAB |
+| 3 — Hospitalar | Internação, leitos, prescrição e checagem, SAE, AIH/BPA | — |
+
+**Fase atual: 0.** Não implemente nada de fases posteriores sem pedido explícito.
+
+## Stack
+
+- Monorepo com pnpm + Turborepo
+  - `apps/web`: Next.js + React + TypeScript + shadcn/ui
+  - `apps/api`: NestJS (monólito modular)
+  - `packages/*`: tipos e código compartilhados
+- PostgreSQL 16+ com Row-Level Security.
+  - **O schema é dono das migrações SQL** em `db/migrations`, aplicadas por `db/migrate.sh`. Nenhuma ferramenta gera ou altera migração sozinha.
+  - ORM: Prisma ou Drizzle, ainda em aberto. Ele serve só para consultas e tipos, lidos do banco por introspecção. Proponha um, com justificativa, antes de instalar.
+- Keycloak (OIDC, MFA obrigatório para profissionais)
+- Redis + BullMQ (filas)
+- Armazenamento compatível com S3 para anexos: escolher na Fase 1, quando houver anexos.
+- Docker Compose para o ambiente local
+- Testes de integração contra Postgres real (o banco do compose), nunca com mock do banco para RLS
+
+## Regras invioláveis
+
+1. **Isolamento por tenant.**
+   - Toda tabela de negócio tem `tenant_id uuid not null` e política RLS.
+   - A API faz `SET LOCAL app.tenant_id` no início de cada transação.
+   - A aplicação conecta com um papel sem `BYPASSRLS` e que não é dono das tabelas.
+   - Toda tabela nova precisa de um teste provando que um tenant não lê dados de outro.
+2. **Registro clínico é imutável.**
+   - Um trigger bloqueia `UPDATE` e `DELETE` em `registro_clinico`.
+   - Uma correção é uma nova linha, com `substitui_id` apontando para a anterior.
+   - Cada registro guarda o SHA-256 do conteúdo canônico (JSON com chaves ordenadas).
+3. **Auditoria de acesso.**
+   - Toda leitura ou escrita de dado de paciente grava uma linha em `log_acesso`.
+   - A tabela é append-only: o papel da aplicação não tem `UPDATE` nem `DELETE` nela.
+4. **Fronteiras de módulo.** Um módulo não lê tabela de outro. A comunicação acontece pelos serviços que cada módulo exporta.
+5. **Integrações externas só via outbox.**
+   - O evento é gravado em `envio_lote` na mesma transação e enviado por um worker.
+   - Nunca chame um sistema do governo dentro de uma requisição clínica. A única exceção é a consulta de cidadão no CADSUS.
+6. **Procedência.**
+   - `paciente` e `registro_clinico` têm `origem_sistema`, `origem_id` e `importado_em`.
+   - A importação é idempotente por `(tenant_id, origem_sistema, origem_id)`.
+   - Nada importado é descartado: o que não mapeia vira documento histórico.
+7. **Códigos clínicos** (CID-10, CIAP-2, SIGTAP) vão em `registro_codigo`, e não só dentro do JSON. As terminologias têm vigência (`vigente_de`, `vigente_ate`).
+8. **Registro tardio.**
+   - `atendimento.inicio` pode estar até N dias no passado: 7 por padrão, configurável por tenant.
+   - A API rejeita lançamentos além do prazo.
+   - `registrado_em` guarda quando o atendimento foi digitado.
+9. **Fonte de pagamento.** Todo atendimento tem `fonte_pagamento`: `sus`, `convenio` ou `particular`.
+10. **Dados e segredos.**
+    - Nunca use dados reais de pacientes em seeds, testes, fixtures ou logs. Use apenas dados sintéticos.
+    - Nunca coloque segredos no repositório (use `.env` fora do git e `.env.example` com placeholders).
+11. **Origem do código.** Não use código, documentação nem dados de outros fornecedores ou empregadores. Tudo é escrito do zero ou vem de bibliotecas abertas com licença compatível.
+
+## Convenções
+
+- O domínio fica em português, sem acentos nos identificadores: `paciente`, `atendimento`, `lotacao`, `registro_clinico`.
+- Os comentários de código e as mensagens de commit também são em português.
+- IDs são `uuid`.
+- Datas são `timestamptz`, armazenadas em UTC e exibidas em `America/Sao_Paulo`.
+- Migrações SQL são versionadas e nunca editadas depois de aplicadas.
+- CPF tem 11 dígitos sem máscara, e CNS tem 15. Valide os dígitos verificadores dos dois.
+- Os arquivos oficiais de terminologia (CID-10, CBO, CIAP-2, SIGTAP) ficam em `data/terminologias/`. Escreva os carregadores, mas não baixe nada da internet sem pedir.
+
+## Automação
+
+| Comando | O que faz |
+| --- | --- |
+| `make setup` | Primeira vez: cria o `.env` com senhas aleatórias e liga os hooks do git |
+| `make dev` | Sobe Postgres, Keycloak e Redis, aplica migrações e carrega dados sintéticos |
+| `make db-test` | Cria um banco descartável, aplica todas as migrações e roda `db/tests` |
+| `make check` | Tudo que o CI roda; rode antes de dizer que algo está pronto |
+| `make db-reset` | Recria o banco de desenvolvimento do zero |
+
+O que já roda sozinho, e não deve ser desligado nem contornado:
+
+- **Hooks do Claude Code** (`.claude/hooks`):
+  - Antes de editar, bloqueiam mudanças em migração já commitada.
+  - Depois de editar uma migração ou um teste, rodam `make db-test`. Se o hook devolver erro, corrija antes de seguir.
+- **Teste `db/tests/0000_estrutura.sql`:** falha se qualquer tabela ficar sem `tenant_id` (a não ser que tenha a marca `[global]`) ou sem RLS completa.
+- **Hook de pre-commit do git:** bloqueia `.env` e alteração de migração antiga.
+- **CI no GitHub Actions:** banco, imutabilidade das migrações, varredura de segredos e, quando existir, lint, tipos e testes do código.
+- **Dependabot:** abre PRs semanais de atualização.
+
+Para criar tabela, use o comando `/nova-tabela`. Ele já inclui RLS, permissões e teste de isolamento.
+
+## Como trabalhar
+
+- Antes de qualquer mudança grande, apresente um plano curto e espere aprovação.
+- Trabalhe em etapas pequenas, cada uma com testes passando.
+- Rode lint e testes antes de dizer que algo está pronto.
+- Quando uma regra acima conflitar com um pedido, avise antes de seguir.

@@ -1,0 +1,25 @@
+# Segredos
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.pfx
+*.p12
+
+# Node / build
+node_modules/
+.next/
+dist/
+build/
+coverage/
+.turbo/
+
+# Dados oficiais grandes (ficam fora do git; veja data/terminologias/LEIA-ME.md)
+data/terminologias/*
+!data/terminologias/LEIA-ME.md
+
+# Ambiente
+.DS_Store
+*.log
+.claude/settings.local.json
