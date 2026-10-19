@@ -77,7 +77,7 @@ jobs:
       - name: Projeto Node ainda não existe
         if: hashFiles('package.json') == ''
         run: echo "Sem package.json; etapa pulada."
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@v6
         if: hashFiles('package.json') != ''
       - uses: actions/setup-node@v4
         if: hashFiles('package.json') != ''
