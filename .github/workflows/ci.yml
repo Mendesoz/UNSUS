@@ -61,6 +61,9 @@ jobs:
   segredos:
     name: Varredura de segredos
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read   # em PR, a action lista os commits do PR pela API
     steps:
       - uses: actions/checkout@v4
         with:
