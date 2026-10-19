@@ -29,7 +29,7 @@ jobs:
       PGPASSWORD: ci
       PGDATABASE: pep_teste
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Cliente do Postgres
         run: sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client
       - name: Aplicar migrações
@@ -46,7 +46,7 @@ jobs:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - name: Comparar com a branch de destino
@@ -62,7 +62,7 @@ jobs:
     name: Varredura de segredos
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - uses: gitleaks/gitleaks-action@v2
@@ -73,7 +73,7 @@ jobs:
     name: Código (lint, tipos e testes)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Projeto Node ainda não existe
         if: hashFiles('package.json') == ''
         run: echo "Sem package.json; etapa pulada."
