@@ -75,23 +75,47 @@ jobs:
   codigo:
     name: Código (lint, tipos e testes)
     runs-on: ubuntu-latest
+    services:
+      db:
+        image: postgres:16
+        env:
+          POSTGRES_USER: pep_owner
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: pep_teste
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U pep_owner -d pep_teste"
+          --health-interval 3s --health-timeout 3s --health-retries 20
+    env:
+      # psql (migrate.sh) e testes de integração
+      PGHOST: localhost
+      PGUSER: pep_owner
+      PGPASSWORD: ci
+      PGDATABASE: pep_teste
+      POSTGRES_USER: pep_owner
+      POSTGRES_PASSWORD: ci
+      PEP_APP_PASSWORD: ci_app
     steps:
       - uses: actions/checkout@v4
-      - name: Projeto Node ainda não existe
-        if: hashFiles('package.json') == ''
-        run: echo "Sem package.json; etapa pulada."
       - uses: pnpm/action-setup@v4
-        if: hashFiles('package.json') != ''
       - uses: actions/setup-node@v4
-        if: hashFiles('package.json') != ''
         with:
-          node-version: 22
+          node-version-file: .nvmrc
           cache: pnpm
-      - if: hashFiles('package.json') != ''
-        run: pnpm install --frozen-lockfile
-      - if: hashFiles('package.json') != ''
-        run: pnpm -r --if-present lint
-      - if: hashFiles('package.json') != ''
-        run: pnpm -r --if-present typecheck
-      - if: hashFiles('package.json') != ''
-        run: pnpm -r --if-present test
+      - run: pnpm install --frozen-lockfile
+      - name: Cliente do Postgres
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client
+      - name: Banco de teste com as migrações
+        run: |
+          sh db/migrate.sh
+          psql -X -q -v ON_ERROR_STOP=1 -c "alter role pep_app password '$PEP_APP_PASSWORD'"
+      - name: Tipos do banco em dia com as migrações
+        run: |
+          pnpm --filter @pep/db db:tipos
+          git diff --exit-code -- packages/db/src/gerado || {
+            echo "Os tipos em packages/db/src/gerado não batem com o banco: rode make db-tipos e commite." >&2
+            exit 1
+          }
+      - run: pnpm -r --if-present lint
+      - run: pnpm -r --if-present typecheck
+      - run: pnpm -r --if-present test

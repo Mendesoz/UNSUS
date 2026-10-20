@@ -3,8 +3,12 @@
 DC   := docker compose
 EXEC := $(DC) exec -T db
 
+# Credenciais do .env para os testes de integração e a introspecção do banco
+-include .env
+export POSTGRES_USER POSTGRES_PASSWORD POSTGRES_DB POSTGRES_PORT PEP_APP_PASSWORD
+
 .DEFAULT_GOAL := ajuda
-.PHONY: ajuda setup dev up down db-migrate db-seed db-reset db-test psql check logs
+.PHONY: ajuda setup dev up down db-migrate db-seed db-reset db-test db-tipos psql check logs
 
 ajuda: ## Mostra esta lista
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-12s %s\n", $$1, $$2}'
@@ -36,6 +40,9 @@ db-test: ## Cria um banco descartável, aplica as migrações e roda os testes
 	@$(EXEC) psql -X -q -d postgres -c "drop database if exists pep_teste with (force)" -c "create database pep_teste"
 	@$(EXEC) env PGDATABASE=pep_teste sh /db/migrate.sh
 	@$(EXEC) env PGDATABASE=pep_teste sh /db/test.sh
+
+db-tipos: ## Regenera os tipos TypeScript do banco (packages/db/src/gerado) por introspecção
+	@pnpm --filter @pep/db db:tipos
 
 psql: ## Abre o psql no banco de desenvolvimento
 	@$(DC) exec db psql

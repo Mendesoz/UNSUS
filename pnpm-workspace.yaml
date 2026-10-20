@@ -5,3 +5,8 @@ packages:
 # Só instala versões publicadas há pelo menos 14 dias (em minutos):
 # dá tempo de um pacote comprometido ser detectado e retirado do registro.
 minimumReleaseAge: 20160
+
+# Scripts de instalação de dependências: só rodam os aprovados aqui.
+# O esbuild funciona sem o dele (o binário vem num pacote opcional por plataforma).
+allowBuilds:
+  esbuild: false
