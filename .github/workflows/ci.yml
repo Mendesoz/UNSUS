@@ -95,8 +95,12 @@ jobs:
       POSTGRES_USER: pep_owner
       POSTGRES_PASSWORD: ci
       PEP_APP_PASSWORD: ci_app
+      KEYCLOAK_ADMIN: admin
+      KEYCLOAK_ADMIN_PASSWORD: ci
     steps:
       - uses: actions/checkout@v4
+      - name: Keycloak (mesma imagem e realm do compose; sobe enquanto o resto instala)
+        run: docker compose up -d keycloak
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
@@ -116,6 +120,8 @@ jobs:
             echo "Os tipos em packages/db/src/gerado não batem com o banco: rode make db-tipos e commite." >&2
             exit 1
           }
+      - name: Esperar o Keycloak
+        run: docker compose up -d --wait keycloak
       - run: pnpm -r --if-present lint
       - run: pnpm -r --if-present typecheck
       - run: pnpm -r --if-present test

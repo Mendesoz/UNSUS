@@ -27,13 +27,24 @@ services:
 
   keycloak:
     image: quay.io/keycloak/keycloak:26.0
-    command: start-dev
+    # O realm vem de keycloak/realm-pep.json. Em start-dev os dados ficam no
+    # container: para aplicar uma mudança no realm, recrie o container.
+    command: start-dev --import-realm
     restart: unless-stopped
     environment:
       KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN}
       KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD}
+      KC_HEALTH_ENABLED: "true"
     ports:
       - "127.0.0.1:8080:8080"
+    volumes:
+      - ./keycloak/realm-pep.json:/opt/keycloak/data/import/realm-pep.json:ro
+    healthcheck:
+      # A imagem não tem curl: consulta a porta de gerenciamento pelo bash
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/localhost/9000 && printf 'GET /health/ready HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q '\"UP\"' <&3"]
+      interval: 5s
+      timeout: 5s
+      retries: 40
 
   redis:
     image: redis:7-alpine

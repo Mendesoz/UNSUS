@@ -38,6 +38,8 @@ Rode `make` para ver todos os comandos.
 | `db/migrations/` | Schema do banco, em SQL, numerado e imutável |
 | `db/tests/` | Testes do banco: estrutura, isolamento, imutabilidade |
 | `db/seed/` | Dados sintéticos de desenvolvimento |
+| `keycloak/` | Realm `pep` (login com senha + OTP obrigatório) e os testes dele. Mudou o realm? Recrie o container: `docker compose up -d --force-recreate keycloak` |
+| `packages/` | Código compartilhado: `dominio` (CPF, CNS, JSON canônico) e `db` (acesso ao banco com `comTenant`) |
 | `.claude/` | Permissões, hooks e o comando `/nova-tabela` do Claude Code |
 | `.githooks/` | Barreiras do commit (segredos e migrações antigas) |
 | `.github/` | CI e Dependabot |

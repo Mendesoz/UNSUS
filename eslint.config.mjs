@@ -13,7 +13,7 @@ export default tseslint.config(
       parserOptions: {
         projectService: {
           // Arquivos de configuração ficam fora do tsconfig dos pacotes
-          allowDefaultProject: ['packages/*/*.config.ts', 'apps/*/*.config.ts'],
+          allowDefaultProject: ['packages/*/*.config.ts', 'apps/*/*.config.ts', 'keycloak/*.config.ts'],
         },
         tsconfigRootDir: import.meta.dirname,
       },
