@@ -124,4 +124,5 @@ jobs:
         run: docker compose up -d --wait keycloak
       - run: pnpm -r --if-present lint
       - run: pnpm -r --if-present typecheck
+      - run: pnpm build
       - run: pnpm -r --if-present test

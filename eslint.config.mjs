@@ -3,6 +3,7 @@
 import js from '@eslint/js';
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
+import fronteiras from './apps/api/eslint/fronteiras.mjs';
 
 export default tseslint.config(
   { ignores: ['**/gerado/**', '**/dist/**', '**/coverage/**', '**/.turbo/**', '**/.next/**'] },
@@ -18,6 +19,12 @@ export default tseslint.config(
         tsconfigRootDir: import.meta.dirname,
       },
     },
+  },
+  {
+    // Regra 4 do CLAUDE.md: um módulo não lê tabela de outro
+    files: ['apps/api/src/**/*.ts'],
+    plugins: { pep: fronteiras },
+    rules: { 'pep/fronteiras-de-modulo': 'error' },
   },
   {
     files: ['**/*.mjs', '**/*.js'],

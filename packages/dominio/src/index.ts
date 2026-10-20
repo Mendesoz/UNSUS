@@ -3,3 +3,4 @@
 export { validarCpf, gerarCpf } from './cpf.js';
 export { validarCns, gerarCns } from './cns.js';
 export { jsonCanonico } from './json-canonico.js';
+export { ehUuid } from './uuid.js';

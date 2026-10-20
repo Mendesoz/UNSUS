@@ -8,7 +8,7 @@ EXEC := $(DC) exec -T db
 export POSTGRES_USER POSTGRES_PASSWORD POSTGRES_DB POSTGRES_PORT PEP_APP_PASSWORD KEYCLOAK_ADMIN KEYCLOAK_ADMIN_PASSWORD
 
 .DEFAULT_GOAL := ajuda
-.PHONY: ajuda setup dev up down db-migrate db-seed db-reset db-test db-tipos psql check logs
+.PHONY: ajuda setup dev up down db-migrate db-seed db-reset db-test db-tipos api psql check logs
 
 ajuda: ## Mostra esta lista
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-12s %s\n", $$1, $$2}'
@@ -43,6 +43,10 @@ db-test: ## Cria um banco descartável, aplica as migrações e roda os testes
 
 db-tipos: ## Regenera os tipos TypeScript do banco (packages/db/src/gerado) por introspecção
 	@pnpm --filter @pep/db db:tipos
+
+api: ## Compila e sobe a API local na porta 3001 (precisa do make dev)
+	@pnpm -s turbo run build --filter=@pep/api --output-logs=errors-only
+	@cd apps/api && PEP_BANCO=$(POSTGRES_DB) node dist/main.js
 
 psql: ## Abre o psql no banco de desenvolvimento
 	@$(DC) exec db psql
