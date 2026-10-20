@@ -55,10 +55,10 @@
     }
   ],
   "authenticatorConfig": [
-    { "alias": "amr-senha-navegador", "config": { "default.reference.value": "pwd" } },
-    { "alias": "amr-otp-navegador", "config": { "default.reference.value": "otp" } },
-    { "alias": "amr-senha-direto", "config": { "default.reference.value": "pwd" } },
-    { "alias": "amr-otp-direto", "config": { "default.reference.value": "otp" } }
+    { "alias": "amr-senha-navegador", "config": { "default.reference.value": "pwd", "default.reference.maxAge": "36000" } },
+    { "alias": "amr-otp-navegador", "config": { "default.reference.value": "otp", "default.reference.maxAge": "36000" } },
+    { "alias": "amr-senha-direto", "config": { "default.reference.value": "pwd", "default.reference.maxAge": "36000" } },
+    { "alias": "amr-otp-direto", "config": { "default.reference.value": "otp", "default.reference.maxAge": "36000" } }
   ],
   "clients": [
     {
