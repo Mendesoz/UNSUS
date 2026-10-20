@@ -14,6 +14,7 @@ dist/
 build/
 coverage/
 .turbo/
+.drizzle-pull/
 
 # Dados oficiais grandes (ficam fora do git; veja data/terminologias/LEIA-ME.md)
 data/terminologias/*
