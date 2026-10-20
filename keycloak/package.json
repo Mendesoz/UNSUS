@@ -7,5 +7,10 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
+  },
+  "exports": {
+    "./teste": {
+      "@pep/fonte": "./teste/keycloak.ts"
+    }
   }
 }

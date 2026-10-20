@@ -1,0 +1,14 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": ".",
+    "outDir": "dist",
+    "types": ["node"],
+    // Decorators do Nest. As dependências são declaradas com @Inject explícito,
+    // então o código não depende do emitDecoratorMetadata (o Vitest não emite).
+    "experimentalDecorators": true,
+    "emitDecoratorMetadata": true,
+    "noEmit": true
+  },
+  "include": ["src", "test"]
+}
