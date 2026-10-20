@@ -1,6 +1,7 @@
 packages:
   - apps/*
   - packages/*
+  - keycloak
 
 # Só instala versões publicadas há pelo menos 14 dias (em minutos):
 # dá tempo de um pacote comprometido ser detectado e retirado do registro.

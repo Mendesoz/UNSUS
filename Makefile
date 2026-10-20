@@ -5,7 +5,7 @@ EXEC := $(DC) exec -T db
 
 # Credenciais do .env para os testes de integração e a introspecção do banco
 -include .env
-export POSTGRES_USER POSTGRES_PASSWORD POSTGRES_DB POSTGRES_PORT PEP_APP_PASSWORD
+export POSTGRES_USER POSTGRES_PASSWORD POSTGRES_DB POSTGRES_PORT PEP_APP_PASSWORD KEYCLOAK_ADMIN KEYCLOAK_ADMIN_PASSWORD
 
 .DEFAULT_GOAL := ajuda
 .PHONY: ajuda setup dev up down db-migrate db-seed db-reset db-test db-tipos psql check logs

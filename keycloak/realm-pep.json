@@ -1,0 +1,106 @@
+{
+  "realm": "pep",
+  "displayName": "PEP (ambiente local)",
+  "enabled": true,
+  "sslRequired": "external",
+  "registrationAllowed": false,
+  "loginWithEmailAllowed": false,
+  "bruteForceProtected": true,
+  "failureFactor": 5,
+  "accessTokenLifespan": 300,
+  "ssoSessionIdleTimeout": 900,
+  "ssoSessionMaxLifespan": 36000,
+  "passwordPolicy": "length(12) and notUsername",
+  "otpPolicyType": "totp",
+  "otpPolicyAlgorithm": "HmacSHA1",
+  "otpPolicyDigits": 6,
+  "otpPolicyPeriod": 30,
+  "otpPolicyLookAheadWindow": 1,
+  "otpPolicyCodeReusable": false,
+  "browserFlow": "pep-navegador",
+  "directGrantFlow": "pep-login-direto",
+  "authenticationFlows": [
+    {
+      "alias": "pep-navegador",
+      "description": "Login pelo navegador: senha e OTP sempre. Quem não tem OTP configura no primeiro acesso.",
+      "providerId": "basic-flow",
+      "topLevel": true,
+      "builtIn": false,
+      "authenticationExecutions": [
+        { "authenticator": "auth-cookie", "requirement": "ALTERNATIVE", "priority": 10, "autheticatorFlow": false, "userSetupAllowed": false },
+        { "flowAlias": "pep-navegador-formularios", "requirement": "ALTERNATIVE", "priority": 20, "autheticatorFlow": true, "userSetupAllowed": false }
+      ]
+    },
+    {
+      "alias": "pep-navegador-formularios",
+      "providerId": "basic-flow",
+      "topLevel": false,
+      "builtIn": false,
+      "authenticationExecutions": [
+        { "authenticator": "auth-username-password-form", "authenticatorConfig": "amr-senha-navegador", "requirement": "REQUIRED", "priority": 10, "autheticatorFlow": false, "userSetupAllowed": false },
+        { "authenticator": "auth-otp-form", "authenticatorConfig": "amr-otp-navegador", "requirement": "REQUIRED", "priority": 20, "autheticatorFlow": false, "userSetupAllowed": false }
+      ]
+    },
+    {
+      "alias": "pep-login-direto",
+      "description": "Login por senha + OTP na mesma requisição. Só o cliente pep-teste usa.",
+      "providerId": "basic-flow",
+      "topLevel": true,
+      "builtIn": false,
+      "authenticationExecutions": [
+        { "authenticator": "direct-grant-validate-username", "requirement": "REQUIRED", "priority": 10, "autheticatorFlow": false, "userSetupAllowed": false },
+        { "authenticator": "direct-grant-validate-password", "authenticatorConfig": "amr-senha-direto", "requirement": "REQUIRED", "priority": 20, "autheticatorFlow": false, "userSetupAllowed": false },
+        { "authenticator": "direct-grant-validate-otp", "authenticatorConfig": "amr-otp-direto", "requirement": "REQUIRED", "priority": 30, "autheticatorFlow": false, "userSetupAllowed": false }
+      ]
+    }
+  ],
+  "authenticatorConfig": [
+    { "alias": "amr-senha-navegador", "config": { "default.reference.value": "pwd" } },
+    { "alias": "amr-otp-navegador", "config": { "default.reference.value": "otp" } },
+    { "alias": "amr-senha-direto", "config": { "default.reference.value": "pwd" } },
+    { "alias": "amr-otp-direto", "config": { "default.reference.value": "otp" } }
+  ],
+  "clients": [
+    {
+      "clientId": "pep-api",
+      "name": "API do PEP",
+      "description": "Só representa a API como audiência dos tokens; não faz login.",
+      "publicClient": false,
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false
+    },
+    {
+      "clientId": "pep-web",
+      "name": "Web do PEP",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": ["http://localhost:3000/*"],
+      "webOrigins": ["http://localhost:3000"],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://localhost:3000/*"
+      },
+      "protocolMappers": [
+        { "name": "amr", "protocol": "openid-connect", "protocolMapper": "oidc-amr-mapper", "config": { "access.token.claim": "true", "id.token.claim": "true", "introspection.token.claim": "true" } },
+        { "name": "audiencia-pep-api", "protocol": "openid-connect", "protocolMapper": "oidc-audience-mapper", "config": { "included.client.audience": "pep-api", "access.token.claim": "true", "id.token.claim": "false", "introspection.token.claim": "true" } }
+      ]
+    },
+    {
+      "clientId": "pep-teste",
+      "name": "Testes automatizados",
+      "description": "Só ambiente local e CI: login por senha + OTP numa requisição. Nunca existe em produção.",
+      "publicClient": true,
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": true,
+      "protocolMappers": [
+        { "name": "amr", "protocol": "openid-connect", "protocolMapper": "oidc-amr-mapper", "config": { "access.token.claim": "true", "id.token.claim": "true", "introspection.token.claim": "true" } },
+        { "name": "audiencia-pep-api", "protocol": "openid-connect", "protocolMapper": "oidc-audience-mapper", "config": { "included.client.audience": "pep-api", "access.token.claim": "true", "id.token.claim": "false", "introspection.token.claim": "true" } }
+      ]
+    }
+  ]
+}
