@@ -80,6 +80,9 @@ describe('login pelo navegador (pep-web, PKCE)', () => {
     expect(Navegador.codigo(aposSenha)).toBeNull();
     expect(aposSenha.html).toMatch(/name="otp"/);
 
+    // Uma pessoa leva alguns segundos para digitar o código; o amr precisa
+    // continuar dizendo que a senha foi conferida
+    await new Promise((resolve) => setTimeout(resolve, 1500));
     const aposOtp = await nav.enviar(aposSenha, { otp: totp(u.navegadorOk.segredoOtp!) });
     const codigo = Navegador.codigo(aposOtp);
     expect(codigo).toBeTruthy();
