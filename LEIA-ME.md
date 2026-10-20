@@ -8,6 +8,12 @@ Codinome interno; o nome comercial ainda não foi definido.
 - **Windows:** WSL2 com Ubuntu, e o projeto dentro do WSL (`~/UNSUS`), não em `C:\`
 - Docker Desktop com integração ao WSL ligada
 - `git`, `make` e `jq` (no Ubuntu: `sudo apt install make jq`)
+- Node 22 instalado dentro do WSL (não o do Windows), com o pnpm via corepack:
+  ```
+  curl -fsSL https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.3/install.sh | bash
+  source ~/.nvm/nvm.sh && nvm install && corepack enable
+  ```
+  O `nvm install` lê a versão do `.nvmrc`, e o corepack usa o pnpm fixado no `package.json`.
 
 ## Primeira vez
 

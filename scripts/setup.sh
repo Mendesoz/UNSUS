@@ -37,6 +37,15 @@ git config core.hooksPath .githooks
 chmod +x .githooks/* .claude/hooks/*.sh db/*.sh scripts/*.sh 2>/dev/null || true
 echo "  hooks do git ativados"
 
-# 4. Imagens
+# 4. Dependências do código
+if command -v pnpm >/dev/null 2>&1; then
+  pnpm install --frozen-lockfile
+  echo "  dependências instaladas"
+else
+  echo "  falta o pnpm (Node 22 + corepack enable; veja o LEIA-ME)" >&2
+  exit 1
+fi
+
+# 5. Imagens
 docker compose pull -q
 echo "  pronto. Agora rode: make dev"
