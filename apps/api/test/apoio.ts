@@ -10,6 +10,7 @@ import pg from 'pg';
 import request from 'supertest';
 import { AppModule } from '../src/app.module.js';
 import type { Configuracao } from '../src/configuracao.js';
+import type { DestinoLogSeguranca } from '../src/infra/log-seguranca.js';
 
 export const EMISSOR_TESTE = 'http://emissor.teste/realms/pep';
 
@@ -28,14 +29,21 @@ export function configuracaoTeste(oidc: Partial<Configuracao['oidc']> = {}): Con
   };
 }
 
-/** extras: controllers e módulos só de teste, montados junto com o app. */
+/**
+ * extras: controllers e módulos só de teste, e o destino do log de segurança
+ * (por padrão descartado, para não poluir a saída dos testes).
+ */
 export async function criarApp(
   configuracao: Configuracao,
   chavesOidc?: JWTVerifyGetKey,
-  extras: { controllers?: Type<unknown>[]; imports?: Type<unknown>[] } = {},
+  extras: { controllers?: Type<unknown>[]; imports?: Type<unknown>[]; logSeguranca?: DestinoLogSeguranca } = {},
 ): Promise<INestApplication> {
+  const destinoLogSeguranca = extras.logSeguranca ?? (() => undefined);
   const modulo = await Test.createTestingModule({
-    imports: [AppModule.criar(configuracao, chavesOidc ? { chavesOidc } : {}), ...(extras.imports ?? [])],
+    imports: [
+      AppModule.criar(configuracao, chavesOidc ? { chavesOidc, destinoLogSeguranca } : { destinoLogSeguranca }),
+      ...(extras.imports ?? []),
+    ],
     controllers: extras.controllers ?? [],
   }).compile();
   const app = modulo.createNestApplication({ logger: false });

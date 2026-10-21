@@ -144,7 +144,7 @@ describe('dado de paciente não sai sem log', () => {
   it('quebra de vidro sem motivo é recusada', async () => {
     const antes = (await logsDoPaciente(paciente)).length;
     const r = await chamar('post', `quebra-de-vidro/${paciente}`);
-    expect(r.status).toBe(500);
+    expect(r.status).toBe(400);
     expect(r.texto).not.toContain(NOME);
     expect(await logsDoPaciente(paciente)).toHaveLength(antes);
   });
