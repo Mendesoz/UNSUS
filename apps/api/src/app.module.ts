@@ -6,6 +6,7 @@ import type { Configuracao } from './configuracao.js';
 import { AutenticacaoGuard, CHAVES_OIDC, CONFIGURACAO } from './infra/autenticacao.js';
 import { Contexto } from './infra/contexto.js';
 import { BANCO, TransacaoInterceptor } from './infra/transacao.js';
+import { AuditoriaModule } from './modulos/auditoria/index.js';
 import { NucleoModule } from './modulos/nucleo/index.js';
 import { SaudeController } from './saude.controller.js';
 
@@ -38,7 +39,7 @@ export class AppModule {
   static criar(configuracao: Configuracao, opcoes: { chavesOidc?: JWTVerifyGetKey } = {}): DynamicModule {
     return {
       module: AppModule,
-      imports: [InfraModule.criar(configuracao, opcoes.chavesOidc), NucleoModule],
+      imports: [InfraModule.criar(configuracao, opcoes.chavesOidc), AuditoriaModule, NucleoModule],
       controllers: [SaudeController],
       providers: [
         // Ordem do Nest: guard (quem é) antes do interceptor (em qual tenant)

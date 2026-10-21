@@ -8,6 +8,10 @@ export interface DadosRequisicao {
   tx: TransacaoTenant;
   tenantId: string;
   usuario: UsuarioAtual;
+  /** IP de origem da requisição, gravado no log de acesso */
+  ip: string | null;
+  /** Quantos registros de auditoria a requisição já gravou */
+  auditoria: { registros: number };
 }
 
 /** Dados da requisição em andamento, acessíveis pelos serviços sem passar parâmetro. */
