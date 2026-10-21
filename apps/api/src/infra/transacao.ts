@@ -15,6 +15,7 @@ import { UsuarioService } from '../modulos/nucleo/index.js';
 import type { RequisicaoAutenticada } from './autenticacao.js';
 import { Contexto } from './contexto.js';
 import { ACESSA_PACIENTE } from './acessa-paciente.js';
+import { LogSeguranca, origemDe } from './log-seguranca.js';
 import { PUBLICO } from './publico.js';
 
 export const BANCO = Symbol('BANCO');
@@ -33,6 +34,7 @@ export class TransacaoInterceptor implements NestInterceptor {
     @Inject(BANCO) private readonly banco: Banco,
     @Inject(Contexto) private readonly contexto: Contexto,
     @Inject(UsuarioService) private readonly usuarios: UsuarioService,
+    @Inject(LogSeguranca) private readonly logSeguranca: LogSeguranca,
   ) {}
 
   intercept(execucao: ExecutionContext, proximo: CallHandler<unknown>): Observable<unknown> {
@@ -44,19 +46,29 @@ export class TransacaoInterceptor implements NestInterceptor {
       execucao.getClass(),
     ]);
     const requisicao = execucao.switchToHttp().getRequest<RequisicaoAutenticada>();
+    const origem = origemDe(requisicao);
+    const { sub } = requisicao.identidade;
     const tenantId = requisicao.header('x-tenant-id');
-    if (!tenantId || !ehUuid(tenantId)) throw new BadRequestException('Cabeçalho X-Tenant-Id ausente ou inválido');
+    if (!tenantId || !ehUuid(tenantId)) {
+      this.logSeguranca.registrar('tenant_invalido', { status: 400, origem, sub, tenantId });
+      throw new BadRequestException('Cabeçalho X-Tenant-Id ausente ou inválido');
+    }
 
     return from(
       comTenant(this.banco, tenantId, async (tx) => {
-        const usuario = await this.usuarios.buscarAtivoPorSub(tx, requisicao.identidade.sub);
-        if (!usuario) throw new ForbiddenException('Sem acesso a este tenant');
+        const usuario = await this.usuarios.buscarAtivoPorSub(tx, sub);
+        if (!usuario) {
+          // Fora da transação: o log de segurança não é desfeito pelo rollback
+          this.logSeguranca.registrar('tenant_negado', { status: 403, origem, sub, tenantId });
+          throw new ForbiddenException('Sem acesso a este tenant');
+        }
         const auditoria = { registros: 0 };
-        const resposta = await this.contexto.executar({ tx, tenantId, usuario, ip: requisicao.ip ?? null, auditoria }, () =>
+        const resposta = await this.contexto.executar({ tx, tenantId, usuario, origem, auditoria }, () =>
           lastValueFrom(proximo.handle(), { defaultValue: undefined }),
         );
         if (exigeAuditoria && auditoria.registros === 0) {
-          // Erro de programação, não do usuário: aparece no log do servidor como 500
+          // Erro de programação, não do usuário: 500, e alerta no log de segurança
+          this.logSeguranca.registrar('auditoria_ausente', { status: 500, origem, sub, tenantId, usuarioId: usuario.id });
           throw new Error(`Rota de dado de paciente sem registro de auditoria: ${requisicao.method} ${requisicao.path}`);
         }
         return resposta;

@@ -2,14 +2,15 @@ import { AsyncLocalStorage } from 'node:async_hooks';
 import { Injectable } from '@nestjs/common';
 import type { TransacaoTenant } from '@pep/db';
 import type { UsuarioAtual } from '../modulos/nucleo/index.js';
+import type { OrigemRequisicao } from './log-seguranca.js';
 
 export interface DadosRequisicao {
   /** Transação da requisição, já com app.tenant_id definido */
   tx: TransacaoTenant;
   tenantId: string;
   usuario: UsuarioAtual;
-  /** IP de origem da requisição, gravado no log de acesso */
-  ip: string | null;
+  /** De onde veio a requisição (IP, método, caminho), para os logs */
+  origem: OrigemRequisicao;
   /** Quantos registros de auditoria a requisição já gravou */
   auditoria: { registros: number };
 }
