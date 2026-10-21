@@ -16,6 +16,7 @@ import type { RequisicaoAutenticada } from './autenticacao.js';
 import { Contexto } from './contexto.js';
 import { ACESSA_PACIENTE } from './acessa-paciente.js';
 import { LogSeguranca, origemDe } from './log-seguranca.js';
+import { type Perfil, PERFIS } from './perfis.js';
 import { PUBLICO } from './publico.js';
 
 export const BANCO = Symbol('BANCO');
@@ -41,10 +42,9 @@ export class TransacaoInterceptor implements NestInterceptor {
     if (this.reflector.getAllAndOverride<boolean>(PUBLICO, [execucao.getHandler(), execucao.getClass()])) {
       return proximo.handle();
     }
-    const exigeAuditoria = this.reflector.getAllAndOverride<boolean>(ACESSA_PACIENTE, [
-      execucao.getHandler(),
-      execucao.getClass(),
-    ]);
+    const alvos = [execucao.getHandler(), execucao.getClass()];
+    const exigeAuditoria = this.reflector.getAllAndOverride<boolean>(ACESSA_PACIENTE, alvos);
+    const perfisPermitidos = this.reflector.getAllAndOverride<Perfil[] | undefined>(PERFIS, alvos);
     const requisicao = execucao.switchToHttp().getRequest<RequisicaoAutenticada>();
     const origem = origemDe(requisicao);
     const { sub } = requisicao.identidade;
@@ -61,6 +61,12 @@ export class TransacaoInterceptor implements NestInterceptor {
           // Fora da transação: o log de segurança não é desfeito pelo rollback
           this.logSeguranca.registrar('tenant_negado', { status: 403, origem, sub, tenantId });
           throw new ForbiddenException('Sem acesso a este tenant');
+        }
+        if (perfisPermitidos && !perfisPermitidos.includes(usuario.perfil as Perfil)) {
+          this.logSeguranca.registrar('perfil_negado', {
+            status: 403, origem, sub, tenantId, usuarioId: usuario.id, motivo: `perfil=${usuario.perfil}`,
+          });
+          throw new ForbiddenException('Seu perfil não permite esta operação');
         }
         const auditoria = { registros: 0 };
         const resposta = await this.contexto.executar({ tx, tenantId, usuario, origem, auditoria }, () =>

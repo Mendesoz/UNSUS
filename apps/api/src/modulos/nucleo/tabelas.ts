@@ -2,4 +2,4 @@
 // @pep/db; outro módulo que precise destes dados usa os serviços do index.
 import { tabelas } from '@pep/db';
 
-export const { usuario } = tabelas;
+export const { estabelecimento, lotacao, profissional, usuario } = tabelas;

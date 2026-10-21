@@ -11,6 +11,7 @@ import request from 'supertest';
 import { AppModule } from '../src/app.module.js';
 import type { Configuracao } from '../src/configuracao.js';
 import type { DestinoLogSeguranca } from '../src/infra/log-seguranca.js';
+import type { Perfil } from '../src/infra/perfis.js';
 
 export const EMISSOR_TESTE = 'http://emissor.teste/realms/pep';
 
@@ -83,18 +84,47 @@ export async function criarTenant(dono: pg.Pool): Promise<string> {
 export async function criarUsuario(
   dono: pg.Pool,
   tenantId: string,
-  opcoes: { sub?: string; desativado?: boolean } = {},
+  opcoes: { sub?: string; desativado?: boolean; perfil?: Perfil } = {},
 ): Promise<{ id: string; sub: string }> {
   const id = randomUUID();
   const sub = opcoes.sub ?? randomUUID();
   await dono.query(
-    `insert into usuario (id, tenant_id, keycloak_sub, perfil, desativado_em) values ($1, $2, $3, 'recepcao', $4)`,
-    [id, tenantId, sub, opcoes.desativado ? new Date() : null],
+    `insert into usuario (id, tenant_id, keycloak_sub, perfil, desativado_em) values ($1, $2, $3, $4, $5)`,
+    [id, tenantId, sub, opcoes.perfil ?? 'recepcao', opcoes.desativado ? new Date() : null],
   );
   return { id, sub };
 }
 
+/** Apaga tudo dos tenants de teste, na ordem das FKs (o dono ignora a RLS). */
 export async function limparTenants(dono: pg.Pool, tenants: string[]): Promise<void> {
-  await dono.query('delete from usuario where tenant_id = any($1)', [tenants]);
+  for (const tabela of ['log_acesso', 'paciente', 'lotacao', 'profissional', 'estabelecimento', 'usuario']) {
+    await dono.query(`delete from ${tabela} where tenant_id = any($1)`, [tenants]);
+  }
   await dono.query('delete from tenant where id = any($1)', [tenants]);
+}
+
+export interface Resposta {
+  status: number;
+  body: unknown;
+}
+
+/** Cliente HTTP já logado como o usuário, no tenant dado. */
+export function clienteDe(
+  app: INestApplication,
+  assinar: (claims: JWTPayload) => Promise<string>,
+  usuario: { sub: string },
+  tenant: string,
+) {
+  const enviar = async (metodo: 'get' | 'post', caminho: string, corpo?: unknown): Promise<Resposta> => {
+    let r = http(app)[metodo](caminho)
+      .set('authorization', `Bearer ${await assinar({ sub: usuario.sub })}`)
+      .set('x-tenant-id', tenant);
+    if (corpo !== undefined) r = r.send(corpo as object);
+    const resposta = await r;
+    return { status: resposta.status, body: resposta.body as unknown };
+  };
+  return {
+    get: (caminho: string) => enviar('get', caminho),
+    post: (caminho: string, corpo: unknown) => enviar('post', caminho, corpo),
+  };
 }

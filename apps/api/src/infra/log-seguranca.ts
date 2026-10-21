@@ -14,6 +14,7 @@ export type EventoSeguranca =
   | 'sem_mfa'
   | 'tenant_invalido'
   | 'tenant_negado'
+  | 'perfil_negado'
   | 'quebra_de_vidro_negada'
   | 'auditoria_ausente';
 
