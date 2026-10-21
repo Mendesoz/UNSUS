@@ -3,7 +3,7 @@
 import 'reflect-metadata';
 import { randomUUID } from 'node:crypto';
 import type { Server } from 'node:http';
-import type { INestApplication } from '@nestjs/common';
+import type { INestApplication, Type } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { createLocalJWKSet, exportJWK, generateKeyPair, type JWTPayload, type JWTVerifyGetKey, SignJWT } from 'jose';
 import pg from 'pg';
@@ -28,9 +28,15 @@ export function configuracaoTeste(oidc: Partial<Configuracao['oidc']> = {}): Con
   };
 }
 
-export async function criarApp(configuracao: Configuracao, chavesOidc?: JWTVerifyGetKey): Promise<INestApplication> {
+/** extras: controllers e módulos só de teste, montados junto com o app. */
+export async function criarApp(
+  configuracao: Configuracao,
+  chavesOidc?: JWTVerifyGetKey,
+  extras: { controllers?: Type<unknown>[]; imports?: Type<unknown>[] } = {},
+): Promise<INestApplication> {
   const modulo = await Test.createTestingModule({
-    imports: [AppModule.criar(configuracao, chavesOidc ? { chavesOidc } : {})],
+    imports: [AppModule.criar(configuracao, chavesOidc ? { chavesOidc } : {}), ...(extras.imports ?? [])],
+    controllers: extras.controllers ?? [],
   }).compile();
   const app = modulo.createNestApplication({ logger: false });
   await app.init();

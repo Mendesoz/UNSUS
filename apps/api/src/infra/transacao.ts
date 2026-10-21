@@ -14,6 +14,7 @@ import { from, lastValueFrom, type Observable } from 'rxjs';
 import { UsuarioService } from '../modulos/nucleo/index.js';
 import type { RequisicaoAutenticada } from './autenticacao.js';
 import { Contexto } from './contexto.js';
+import { ACESSA_PACIENTE } from './acessa-paciente.js';
 import { PUBLICO } from './publico.js';
 
 export const BANCO = Symbol('BANCO');
@@ -22,6 +23,8 @@ export const BANCO = Symbol('BANCO');
  * Uma transação por requisição, com o tenant do cabeçalho X-Tenant-Id.
  * O vínculo do usuário com o tenant é conferido pela própria RLS: dentro da
  * transação do tenant pedido, só aparece o usuario daquele tenant.
+ * Rota marcada com @AcessaPaciente que termina sem registro de auditoria
+ * falha, e a transação é desfeita: o dado não sai sem log.
  */
 @Injectable()
 export class TransacaoInterceptor implements NestInterceptor {
@@ -36,6 +39,10 @@ export class TransacaoInterceptor implements NestInterceptor {
     if (this.reflector.getAllAndOverride<boolean>(PUBLICO, [execucao.getHandler(), execucao.getClass()])) {
       return proximo.handle();
     }
+    const exigeAuditoria = this.reflector.getAllAndOverride<boolean>(ACESSA_PACIENTE, [
+      execucao.getHandler(),
+      execucao.getClass(),
+    ]);
     const requisicao = execucao.switchToHttp().getRequest<RequisicaoAutenticada>();
     const tenantId = requisicao.header('x-tenant-id');
     if (!tenantId || !ehUuid(tenantId)) throw new BadRequestException('Cabeçalho X-Tenant-Id ausente ou inválido');
@@ -44,9 +51,15 @@ export class TransacaoInterceptor implements NestInterceptor {
       comTenant(this.banco, tenantId, async (tx) => {
         const usuario = await this.usuarios.buscarAtivoPorSub(tx, requisicao.identidade.sub);
         if (!usuario) throw new ForbiddenException('Sem acesso a este tenant');
-        return this.contexto.executar({ tx, tenantId, usuario }, () =>
+        const auditoria = { registros: 0 };
+        const resposta = await this.contexto.executar({ tx, tenantId, usuario, ip: requisicao.ip ?? null, auditoria }, () =>
           lastValueFrom(proximo.handle(), { defaultValue: undefined }),
         );
+        if (exigeAuditoria && auditoria.registros === 0) {
+          // Erro de programação, não do usuário: aparece no log do servidor como 500
+          throw new Error(`Rota de dado de paciente sem registro de auditoria: ${requisicao.method} ${requisicao.path}`);
+        }
+        return resposta;
       }),
     );
   }
