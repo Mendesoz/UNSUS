@@ -1,0 +1,77 @@
+# Como contribuir
+
+Regras de convivência no repositório. Elas valem para pessoas e para o Claude Code. Para montar o ambiente, veja o [`docs/ONBOARDING.md`](docs/ONBOARDING.md). As regras invioláveis do sistema estão no [`CLAUDE.md`](CLAUDE.md).
+
+## Branches
+
+- Nunca se trabalha direto na `main`. Cada etapa tem sua branch, e uma branch serve a uma etapa só.
+- O nome é `<tipo>/<assunto-curto>`, em português, com letras minúsculas, sem acento e com hífens.
+
+| Tipo | Quando usar | Exemplo |
+| --- | --- | --- |
+| `fase1/`, `fase2/`... | Uma etapa de funcionalidade da fase | `fase1/passagem-fila` |
+| `correcao/` | Correção de bug fora de uma etapa | `correcao/busca-cns-desativado` |
+| `docs/` | Só documentação | `docs/estado-contributing` |
+| `ci/` | CI, hooks, Makefile e scripts | `ci/cache-pnpm` |
+| `dependabot/` | Criada pelo Dependabot. Não crie à mão | — |
+
+## Commits
+
+- **Formato:** `<escopo>: <o que muda>`, em português, no presente e sem ponto final.
+- **Escopo:**
+  - o módulo ou a área afetada: `db`, `api`, `nucleo`, `cidadao`, `clinico`, `terminologias`, `portabilidade`, `keycloak`, `web`, `docs` ou `ci`;
+  - nas atualizações de dependência: `build(deps)`.
+- **Título:** diz o efeito, não o arquivo. Prefira "clinico: finalizar e cancelar atendimento" a "altera atendimento.service.ts".
+- **Corpo** (opcional): uma lista curta com o que entrou e por quê. Cite a decisão (D8, D17...) quando houver.
+- **Commit gerado com o Claude Code:** termina com a linha `Co-Authored-By` que ele acrescenta.
+- **Barrado pelo hook de pre-commit:**
+  - `.env`;
+  - segredo;
+  - alteração de migração já commitada.
+
+  Não use `--no-verify` para pular o hook: corrija a causa.
+
+## Fluxo de PR
+
+1. **Antes de abrir o PR:**
+   - rode `make check`, que precisa terminar verde;
+   - se a etapa estiver concluída, atualize o `docs/ESTADO.md`;
+   - se surgiu decisão nova, registre no `docs/decisoes.md`;
+   - se mudou comando, pasta, serviço ou módulo, atualize o `docs/ONBOARDING.md`.
+2. **A descrição do PR** diz o que entra, como foi testado e quais decisões cobre.
+3. **O CI precisa passar nos cinco jobs:**
+   - Banco (migrações e testes);
+   - Migrações antigas não mudam;
+   - Varredura de segredos;
+   - Código (lint, tipos e testes);
+   - Guia de onboarding em dia.
+4. **Revisão:**
+   - Todo PR de um desenvolvedor é revisado pelo Eric, dono do produto, antes do merge.
+   - O plano atual do GitHub não permite proteger a `main`. Por isso, a regra vale por combinado: ninguém faz merge do próprio PR sem aprovação.
+5. **Merge:** sempre por squash, com a branch apagada depois.
+6. **PR do Dependabot:**
+   - É mergeado se o CI passar, sem precisar de revisão.
+   - Major version ou CI quebrado: avise o Eric antes.
+
+## O que exige decisão do Eric antes de implementar
+
+Nestes casos, apresente um plano curto (issue ou rascunho de PR) e espere a aprovação **antes** de escrever código:
+
+- **Modelagem de dado clínico ou de cadastro:** tabela, campo, status ou regra que o paciente, o atendimento, o registro clínico ou a produção usam. Esse dado decide o que vira verba do SUS (regra 12 do `CLAUDE.md`).
+- **Mudança de schema:**
+  - toda migração nova;
+  - toda tabela nova, que passa pelo `/nova-tabela` com teste de isolamento.
+
+  Migração commitada nunca é editada: a correção é uma migração nova.
+- **Dependência nova** (`pnpm add`), inclusive de desenvolvimento. O pnpm só aceita versões publicadas há pelo menos 14 dias.
+- **Funcionalidade de fase posterior** à atual.
+- **Integração com sistema externo**, como RNDS, CADSUS, SISAB ou convênios.
+- **Conflito com uma regra do `CLAUDE.md`:** avise antes de seguir.
+
+A decisão tomada entra no `docs/decisoes.md` no mesmo PR, com data e motivo.
+
+## Dados e segredos
+
+- **Dado de paciente:** só sintético. Dado real nunca entra em seed, teste, fixture, log, print de tela nem descrição de PR.
+- **Segredos:** ficam no `.env`, que está fora do git. O `.env.example` tem só placeholders.
+- **Material de terceiros:** não copie código, documentação nem dados de outros fornecedores ou de empregadores (regra 11).

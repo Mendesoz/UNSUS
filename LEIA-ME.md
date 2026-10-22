@@ -37,6 +37,8 @@ Chegou agora no projeto? Comece pelo [`docs/ONBOARDING.md`](docs/ONBOARDING.md).
 | --- | --- |
 | `CLAUDE.md` | Regras do projeto, lidas pelo Claude Code em toda sessão |
 | `docs/arquitetura.md` | Documento de arquitetura (exportado do doc) |
+| `docs/ESTADO.md` | Estado do projeto: feito, em andamento, próximo e pendências |
+| `CONTRIBUTING.md` | Branch, commit, PR e o que exige aprovação |
 | `docs/decisoes.md` | Decisões de produto e de modelo, com data e motivo |
 | `docs/producao-indicadores.md` e `docs/regras-backoffice.md` | Referência de produção, indicadores e regras externas para as próximas fases |
 | `db/migrations/` | Schema do banco, em SQL, numerado e imutável |
