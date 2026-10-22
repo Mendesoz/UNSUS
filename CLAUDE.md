@@ -3,6 +3,7 @@
 Prontuário eletrônico (PEP) em nuvem, multi-tenant, com **um único modelo de dados para SUS, convênio e particular**. A tese do produto é a **portabilidade**: o histórico do paciente entra inteiro quando o cliente chega e sai inteiro quando ele vai embora.
 
 Documentação completa: `docs/arquitetura.md`. O schema atual é a soma das migrações em `db/migrations/`.
+Regras externas de backoffice (SIGTAP, CNES, TISS, NFS-e, receita de controlados, BNAFAR): `docs/regras-backoffice.md`. É referência para o modelo de dados; nada dele se implementa antes da fase indicada.
 
 ## Fases
 
