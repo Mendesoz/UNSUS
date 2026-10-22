@@ -222,6 +222,33 @@ A fase em que isso entra ainda está em aberto (A4).
   - acrescenta o CHECK `num_nonnulls(atendimento_id, triagem_id) = 1`.
 - A correção precisa ficar na mesma triagem ou no mesmo atendimento do registro original.
 
+### D13 — Produção e indicadores orientam o modelo
+
+**Data:** 2026-10-21
+
+**Decisão:**
+- `docs/producao-indicadores.md` é regra do projeto, e virou a regra 12 do CLAUDE.md.
+- Todo dado clínico ou de cadastro é modelado para poder ser registrado, aceito e contado.
+- As regras de indicador, de destino e de habilitação entram como dado com vigência.
+
+**Por quê:** na saúde pública, a verba depende do que foi registrado, aceito e contado, e não do que foi feito:
+- na APS, o cofinanciamento e os indicadores C1 a C7;
+- na especializada, BPA, APAC e OCI;
+- no hospital, AIH e as metas do contrato.
+
+Um registro que não conta é verba perdida.
+
+**O que muda:**
+- Toda tabela ou rota clínica nova passa pela pergunta: "dá para detectar as seis causas de produção perdida?" As seis causas são:
+  - não registrada;
+  - inválida;
+  - cadastro;
+  - CNES;
+  - não enviada;
+  - oportunidade perdida.
+- A pré-crítica e o painel (Fases 1 e 2) usam as mesmas regras.
+- O que isso já mostra de lacuna no modelo atual está em A8 a A10.
+
 ## Decisões técnicas da Fase 0
 
 Tomadas em 2026-10-19, junto com o plano da Fase 0.
@@ -240,5 +267,8 @@ Tomadas em 2026-10-19, junto com o plano da Fase 0.
 | # | Pergunta | Proposta atual | Até quando |
 | --- | --- | --- | --- |
 | A4 | Em que fase entram as permissões granulares (D6)? | Começo da Fase 1, junto com a web | Antes da Fase 1 |
+| A8 | Como saber se o cadastro está atualizado (revisado nos últimos 24 meses, para o componente de vínculo)? Hoje o `paciente` só tem `criado_em` | `paciente.revisado_em` (e quem revisou), atualizado quando a recepção ou o ACS confirma o cadastro, e não a cada leitura | Antes do cadastro com CADSUS (Fase 2); se possível, já na Fase 1 |
+| A9 | Como o C1 separa atendimento programado de espontâneo? | Pela porta de entrada da passagem (D2): agendado ou demanda espontânea. O atendimento sem passagem (registro tardio, importado) recebe o campo direto | Com a passagem (Fase 1) |
+| A10 | Onde ficam os problemas ativos (CID ou CIAP de gestação, hipertensão, diabetes) que os C3 a C5 exigem? | Tabela `problema` (Fase 1, já prevista na arquitetura), com início, fim e o registro clínico de origem | Fase 1 |
 
 Resolvidas em 2026-10-21: A1 virou D9, A2 virou D7, A3 virou D8, A5 virou D10, A6 virou D11 e A7 virou D12.
