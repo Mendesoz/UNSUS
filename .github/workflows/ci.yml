@@ -58,6 +58,14 @@ jobs:
             exit 1
           fi
 
+  onboarding:
+    name: Guia de onboarding em dia
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Conferir docs/ONBOARDING.md
+        run: sh scripts/conferir-onboarding.sh
+
   segredos:
     name: Varredura de segredos
     runs-on: ubuntu-latest

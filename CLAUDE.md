@@ -6,6 +6,7 @@ Documentação completa: `docs/arquitetura.md`. O schema atual é a soma das mig
 Regras externas de backoffice (SIGTAP, CNES, TISS, NFS-e, receita de controlados, BNAFAR): `docs/regras-backoffice.md`. É referência para o modelo de dados; nada dele se implementa antes da fase indicada.
 Produção e indicadores (cofinanciamento da APS, C1 a C7, OCI, metas hospitalares, conferência de produção): `docs/producao-indicadores.md`. Na saúde pública é isso que mais conta; leia antes de modelar qualquer dado clínico ou de cadastro (regra 12).
 Decisões de produto e de modelo: `docs/decisoes.md`. Toda decisão nova entra lá.
+Guia para quem chega no projeto: `docs/ONBOARDING.md`. Mudou stack, comando, pasta, serviço ou módulo? Atualize o guia no mesmo PR.
 
 ## Fases
 
@@ -88,7 +89,7 @@ Decisões de produto e de modelo: `docs/decisoes.md`. Toda decisão nova entra l
 | `make setup` | Primeira vez: cria o `.env` com senhas aleatórias e liga os hooks do git |
 | `make dev` | Sobe Postgres, Keycloak e Redis, aplica migrações e carrega dados sintéticos |
 | `make db-test` | Cria um banco descartável, aplica todas as migrações e roda `db/tests` |
-| `make check` | Tudo que o CI roda; rode antes de dizer que algo está pronto |
+| `make check` | Tudo que o CI roda, inclusive a conferência do `docs/ONBOARDING.md`; rode antes de dizer que algo está pronto |
 | `make db-reset` | Recria o banco de desenvolvimento do zero |
 
 O que já roda sozinho, e não deve ser desligado nem contornado:
@@ -100,6 +101,7 @@ O que já roda sozinho, e não deve ser desligado nem contornado:
 - **Hook de pre-commit do git:** bloqueia `.env` e alteração de migração antiga.
 - **CI no GitHub Actions:** banco, imutabilidade das migrações, varredura de segredos e, quando existir, lint, tipos e testes do código.
 - **Dependabot:** abre PRs semanais de atualização.
+- **`scripts/conferir-onboarding.sh`:** no `make check` e no CI, falha se o `docs/ONBOARDING.md` não citar todo comando do `make`, pasta versionada, serviço do compose e módulo da API.
 
 Para criar tabela, use o comando `/nova-tabela`. Ele já inclui RLS, permissões e teste de isolamento.
 
