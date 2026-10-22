@@ -4,6 +4,8 @@ Prontuário eletrônico (PEP) em nuvem, multi-tenant, com **um único modelo de 
 
 Documentação completa: `docs/arquitetura.md`. O schema atual é a soma das migrações em `db/migrations/`.
 Regras externas de backoffice (SIGTAP, CNES, TISS, NFS-e, receita de controlados, BNAFAR): `docs/regras-backoffice.md`. É referência para o modelo de dados; nada dele se implementa antes da fase indicada.
+Produção e indicadores (cofinanciamento da APS, C1 a C7, OCI, metas hospitalares, conferência de produção): `docs/producao-indicadores.md`. Na saúde pública é isso que mais conta; leia antes de modelar qualquer dado clínico ou de cadastro (regra 12).
+Decisões de produto e de modelo: `docs/decisoes.md`. Toda decisão nova entra lá.
 
 ## Fases
 
@@ -63,6 +65,10 @@ Regras externas de backoffice (SIGTAP, CNES, TISS, NFS-e, receita de controlados
     - Nunca use dados reais de pacientes em seeds, testes, fixtures ou logs. Use apenas dados sintéticos.
     - Nunca coloque segredos no repositório (use `.env` fora do git e `.env.example` com placeholders).
 11. **Origem do código.** Não use código, documentação nem dados de outros fornecedores ou empregadores. Tudo é escrito do zero ou vem de bibliotecas abertas com licença compatível.
+12. **Produção conta.** A verba do SUS depende do que foi registrado, aceito e contado, e não do que foi feito (`docs/producao-indicadores.md`).
+    - Todo dado clínico ou de cadastro é modelado para poder ser contado: estruturado, com data do fato, lotação (CBO, CNES), paciente identificado e finalizado.
+    - Ao criar ou mudar uma tabela ou rota clínica, confira se ela permite detectar as seis causas de produção perdida (não registrada, inválida, cadastro, CNES, não enviada, oportunidade perdida).
+    - Regras de indicador, de destino e de habilitação entram como dado com vigência, nunca no código.
 
 ## Convenções
 

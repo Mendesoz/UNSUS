@@ -222,6 +222,69 @@ A fase em que isso entra ainda está em aberto (A4).
   - acrescenta o CHECK `num_nonnulls(atendimento_id, triagem_id) = 1`.
 - A correção precisa ficar na mesma triagem ou no mesmo atendimento do registro original.
 
+### D13 — Produção e indicadores orientam o modelo
+
+**Data:** 2026-10-21
+
+**Decisão:**
+- `docs/producao-indicadores.md` é regra do projeto, e virou a regra 12 do CLAUDE.md.
+- Todo dado clínico ou de cadastro é modelado para poder ser registrado, aceito e contado.
+- As regras de indicador, de destino e de habilitação entram como dado com vigência.
+
+**Por quê:** na saúde pública, a verba depende do que foi registrado, aceito e contado, e não do que foi feito:
+- na APS, o cofinanciamento e os indicadores C1 a C7;
+- na especializada, BPA, APAC e OCI;
+- no hospital, AIH e as metas do contrato.
+
+Um registro que não conta é verba perdida.
+
+**O que muda:**
+- Toda tabela ou rota clínica nova passa pela pergunta: "dá para detectar as seis causas de produção perdida?" As seis causas são:
+  - não registrada;
+  - inválida;
+  - cadastro;
+  - CNES;
+  - não enviada;
+  - oportunidade perdida.
+- A pré-crítica e o painel (Fases 1 e 2) usam as mesmas regras.
+- O que isso já mostra de lacuna no modelo atual está em A8 a A10 e na D14.
+
+### D14 — O que o modelo precisa ter antes do primeiro cliente real
+
+**Data:** 2026-10-22
+
+**Decisão:**
+- A Fase 0 não ganha nada novo no banco por causa do painel de produção. Ainda não há dado real para perder, e uma coluna ou um índice custa o mesmo agora ou depois.
+- O critério para antecipar é outro: o que é capturado **no momento do fato**, e não dá para reconstruir depois, precisa existir antes do primeiro cliente real (começo da Fase 1, junto com a tela do atendimento):
+  - **data de revisão do cadastro:** `paciente.revisado_em` e quem revisou (A8);
+  - **atendimento programado ou espontâneo:** registrado no Iniciar, para o C1 (A9);
+  - **medições estruturadas:** peso, altura, PA e outras saem do JSON para uma tabela própria (tipo, valor, unidade, data do fato e registro de origem), como a regra 7 faz com os códigos. Uma medição que fica só no JSON não entra no indicador.
+- O que vem de arquivo oficial ou pode ser recalculado depois espera a fase em que for usado:
+  - vínculo e habilitação do CNES por competência;
+  - atributos e relações do SIGTAP;
+  - regras de indicador;
+  - território, raça/cor e etnia.
+
+**Por quê:** um dado de fato que não é capturado na hora não volta mais. Já um arquivo oficial pode ser carregado a qualquer momento.
+
+**O que muda:** nada na Fase 0. Os três itens acima entram no plano do começo da Fase 1.
+
+### D15 — Lacunas do outbox para conferir o envio
+
+**Data:** 2026-10-22
+
+**Decisão:** o `envio_lote` muda junto com o primeiro destino (RNDS, na preparação da Fase 1), e não antes. As mudanças previstas são:
+- **destinos:** o CHECK passa a aceitar BPA-I, APAC e AIH quando cada um existir;
+- **competência:** `competencia`, a competência de realização (D10);
+- **pré-crítica:** um status próprio para o envio barrado por ela, como `bloqueado`, com o motivo (D7), separado de `pendente`, que é o que está na fila;
+- **ligação com a origem:** chaves estrangeiras opcionais para o atendimento e a triagem, no lugar de interpretar o texto de `referencia`;
+- **convênio:** um retorno de glosa (TISS);
+- **LEDI:** o `atendimento.exportado_ledi_em` deixa de ser usado, e a fonte passa a ser o `envio_lote`.
+
+**Por quê:** a causa 5 (não enviada ou rejeitada) só é detectável se cada envio disser para onde vai, de qual competência é, se foi barrado e por quê, e de qual atendimento veio.
+
+**O que muda:** nada na Fase 0. As mudanças entram numa migração junto com o worker do primeiro destino.
+
 ## Decisões técnicas da Fase 0
 
 Tomadas em 2026-10-19, junto com o plano da Fase 0.
@@ -231,7 +294,21 @@ Tomadas em 2026-10-19, junto com o plano da Fase 0.
   - as migrações continuam em SQL, em `db/migrations`.
 - **FHIR:**
   - a exportação é validada contra o FHIR R4 base, pelo validador oficial do HL7 rodando em Docker;
-  - os perfis da RNDS e do BR Core entram junto com a integração com a RNDS.
+  - os perfis da RNDS e do BR Core entram junto com a integração com a RNDS;
+  - **formato da exportação (2026-10-22):** um Bundle do tipo `collection`, com referências `urn:uuid` e os recursos abaixo:
+
+    | Dado do PEP | Recurso FHIR | Observações |
+    | --- | --- | --- |
+    | Paciente | Patient | CPF oficial; cada CNS com seu uso (principal, secundário ou antigo) |
+    | Estabelecimento | Organization | — |
+    | Profissional | Practitioner | — |
+    | Lotação | PractitionerRole | Com o CBO |
+    | Atendimento | Encounter | O cancelado sai como `entered-in-error`; fonte de pagamento e `registrado_em` em extensões |
+    | Registro clínico | DocumentReference | Conteúdo em JSON canônico, SHA-256 em extensão, corrigido como `superseded` |
+    | Código CID-10 ou CIAP-2 | Condition | Só da versão vigente do registro |
+    | Código SIGTAP | Procedure | Só da versão vigente do registro |
+  - **provisório:** as URIs de identificador (os OIDs de CPF, CNS e CNES), as dos CodeSystem brasileiros e a base das extensões próprias (`http://unsus.local/...`). Elas serão conferidas com os NamingSystem e CodeSystem da RNDS quando os perfis entrarem;
+  - **o validador do HL7** (container `fhir-validador`) baixa os pacotes do FHIR em packages.fhir.org e consulta o servidor de terminologia tx.fhir.org. Ele só recebe códigos de terminologia de dados sintéticos de teste e nunca é usado com dado real.
 - **Web:** a web mínima (login e "quem sou eu") fica para o começo da Fase 1. Na Fase 0, a parte clínica é só API.
 - **Dados de teste:** CPF e CNS saem de um gerador com dígitos verificadores válidos. Para uma demonstração, o banco é recriado do zero.
 
@@ -240,5 +317,8 @@ Tomadas em 2026-10-19, junto com o plano da Fase 0.
 | # | Pergunta | Proposta atual | Até quando |
 | --- | --- | --- | --- |
 | A4 | Em que fase entram as permissões granulares (D6)? | Começo da Fase 1, junto com a web | Antes da Fase 1 |
+| A8 | Como saber se o cadastro está atualizado (revisado nos últimos 24 meses, para o componente de vínculo)? Hoje o `paciente` só tem `criado_em` | `paciente.revisado_em` (e quem revisou), atualizado quando a recepção ou o ACS confirma o cadastro, e não a cada leitura | Antes do cadastro com CADSUS (Fase 2); se possível, já na Fase 1 |
+| A9 | Como o C1 separa atendimento programado de espontâneo? | Pela porta de entrada da passagem (D2): agendado ou demanda espontânea. O atendimento sem passagem (registro tardio, importado) recebe o campo direto | Com a passagem (Fase 1) |
+| A10 | Onde ficam os problemas ativos (CID ou CIAP de gestação, hipertensão, diabetes) que os C3 a C5 exigem? | Tabela `problema` (Fase 1, já prevista na arquitetura), com início, fim e o registro clínico de origem | Fase 1 |
 
 Resolvidas em 2026-10-21: A1 virou D9, A2 virou D7, A3 virou D8, A5 virou D10, A6 virou D11 e A7 virou D12.

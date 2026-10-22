@@ -110,6 +110,27 @@ export class PacienteService {
     return (await this.comCns([encontrado]))[0]!;
   }
 
+  /**
+   * Paciente com todos os CNS, inclusive os desativados (exportação do
+   * prontuário: nada é descartado). Não registra acesso; quem chama registra.
+   */
+  async paraExportacao(id: string) {
+    const { tx } = this.contexto.atual;
+    const [encontrado] = await tx.select(campos).from(paciente).where(eq(paciente.id, id));
+    if (!encontrado) throw new NotFoundException('Paciente não encontrado');
+    const cns = await tx
+      .select({
+        numero: pacienteCns.cns,
+        principal: pacienteCns.principal,
+        criadoEm: pacienteCns.criadoEm,
+        desativadoEm: pacienteCns.desativadoEm,
+      })
+      .from(pacienteCns)
+      .where(eq(pacienteCns.pacienteId, id))
+      .orderBy(desc(pacienteCns.principal), asc(pacienteCns.criadoEm), asc(pacienteCns.cns));
+    return { ...encontrado, cns };
+  }
+
   async buscar(filtro: z.output<typeof buscaPaciente>) {
     const condicoes: SQL[] = [];
     if (filtro.cpf) condicoes.push(eq(paciente.cpf, filtro.cpf));

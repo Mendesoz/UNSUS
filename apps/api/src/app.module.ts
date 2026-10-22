@@ -12,6 +12,7 @@ import { AuditoriaModule } from './modulos/auditoria/index.js';
 import { CidadaoModule } from './modulos/cidadao/index.js';
 import { ClinicoModule } from './modulos/clinico/index.js';
 import { NucleoModule } from './modulos/nucleo/index.js';
+import { PortabilidadeModule } from './modulos/portabilidade/index.js';
 import { TerminologiaModule } from './modulos/terminologia/index.js';
 import { SaudeController } from './saude.controller.js';
 
@@ -52,7 +53,7 @@ export class AppModule {
   static criar(configuracao: Configuracao, opcoes: OpcoesApp = {}): DynamicModule {
     return {
       module: AppModule,
-      imports: [InfraModule.criar(configuracao, opcoes), AuditoriaModule, TerminologiaModule, NucleoModule, CidadaoModule, ClinicoModule],
+      imports: [InfraModule.criar(configuracao, opcoes), AuditoriaModule, TerminologiaModule, NucleoModule, CidadaoModule, ClinicoModule, PortabilidadeModule],
       controllers: [SaudeController],
       providers: [
         // Ordem do Nest: guard (quem é) antes do interceptor (em qual tenant)

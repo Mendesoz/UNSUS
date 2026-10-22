@@ -1,5 +1,5 @@
 import { Body, Controller, Get, Inject, Injectable, NotFoundException, Param, Post } from '@nestjs/common';
-import { asc, eq } from 'drizzle-orm';
+import { asc, eq, inArray } from 'drizzle-orm';
 import { z } from 'zod';
 import { Contexto } from '../../infra/contexto.js';
 import { esquemas, validar } from '../../infra/esquemas.js';
@@ -29,6 +29,12 @@ export class EstabelecimentoService {
 
   listar() {
     return this.contexto.atual.tx.select(campos).from(estabelecimento).orderBy(asc(estabelecimento.nome)).limit(500);
+  }
+
+  /** Estabelecimentos pelos ids (exportação do prontuário). */
+  porIds(ids: string[]) {
+    if (!ids.length) return Promise.resolve([]);
+    return this.contexto.atual.tx.select(campos).from(estabelecimento).where(inArray(estabelecimento.id, ids));
   }
 
   async buscar(id: string) {
