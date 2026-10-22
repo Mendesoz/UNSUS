@@ -5,7 +5,10 @@ import { gerarCns, gerarCpf } from '@pep/dominio';
 import type { INestApplication } from '@nestjs/common';
 import type pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { clienteDe, conexaoDono, configuracaoTeste, criarApp, criarTenant, criarUsuario, emissorLocal, limparTenants } from './apoio.js';
+import {
+  CBOS_DE_TESTE, clienteDe, conexaoDono, configuracaoTeste, criarApp, criarTenant, criarUsuario, emissorLocal, garantirTerminologia,
+  limparTenants,
+} from './apoio.js';
 
 let app: INestApplication;
 let dono: pg.Pool;
@@ -19,6 +22,7 @@ beforeAll(async () => {
   const { chaves, assinar } = await emissorLocal();
   app = await criarApp(configuracaoTeste(), chaves);
   dono = conexaoDono();
+  await garantirTerminologia(dono, CBOS_DE_TESTE);
   tenantA = await criarTenant(dono);
   tenantB = await criarTenant(dono);
   gestorA = clienteDe(app, assinar, await criarUsuario(dono, tenantA, { perfil: 'gestor' }), tenantA);
@@ -125,6 +129,18 @@ describe('lotação', () => {
     const r = await gestorB.post('/lotacoes', { profissionalId: id(deA), estabelecimentoId: id(deB), cbo: '225125', inicio: '2026-01-01' });
     expect(r.status).toBe(422);
     expect(r.body).toMatchObject({ message: 'Profissional não encontrado' });
+  });
+
+  it('CBO que não existe na tabela, ou que não vale no início da lotação: 422', async () => {
+    const p = await gestorA.post('/profissionais', { nome: 'Sem CBO válido', cpf: gerarCpf() });
+    const e = await gestorA.post('/estabelecimentos', { nome: 'Sede 2' });
+    const base = { profissionalId: id(p), estabelecimentoId: id(e), inicio: '2026-01-01' };
+    const inexistente = await gestorA.post('/lotacoes', { ...base, cbo: '999999' });
+    expect(inexistente.status).toBe(422);
+    expect(inexistente.body).toMatchObject({ message: 'CBO 999999 não está vigente em 2026-01-01' });
+    // 225199 valeu até 2001: aceito para uma lotação de 2001, recusado para 2026
+    expect((await gestorA.post('/lotacoes', { ...base, cbo: '225199' })).status).toBe(422);
+    expect((await gestorA.post('/lotacoes', { ...base, cbo: '225199', inicio: '2001-06-01', fim: '2001-12-31' })).status).toBe(201);
   });
 
   it('CBO com formato errado ou fim antes do início: 400', async () => {

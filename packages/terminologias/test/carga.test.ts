@@ -17,7 +17,9 @@ const cliente = new pg.Client({
 beforeAll(() => cliente.connect());
 afterAll(() => cliente.end());
 beforeEach(async () => {
-  await cliente.query('begin');
+  // repeatable read: linhas que outros testes inserirem em paralelo não
+  // aparecem no meio deste teste e não mudam as contagens
+  await cliente.query('begin isolation level repeatable read');
   // Começa do zero dentro da transação (o rollback devolve o que havia)
   await cliente.query(`delete from terminologia where sistema in ('CBO', 'SIGTAP')`);
 });

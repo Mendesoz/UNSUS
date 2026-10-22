@@ -11,6 +11,7 @@ import { BANCO, TransacaoInterceptor } from './infra/transacao.js';
 import { AuditoriaModule } from './modulos/auditoria/index.js';
 import { CidadaoModule } from './modulos/cidadao/index.js';
 import { NucleoModule } from './modulos/nucleo/index.js';
+import { TerminologiaModule } from './modulos/terminologia/index.js';
 import { SaudeController } from './saude.controller.js';
 
 /** Infraestrutura compartilhada por todos os módulos: configuração, banco e contexto. */
@@ -50,7 +51,7 @@ export class AppModule {
   static criar(configuracao: Configuracao, opcoes: OpcoesApp = {}): DynamicModule {
     return {
       module: AppModule,
-      imports: [InfraModule.criar(configuracao, opcoes), AuditoriaModule, NucleoModule, CidadaoModule],
+      imports: [InfraModule.criar(configuracao, opcoes), AuditoriaModule, TerminologiaModule, NucleoModule, CidadaoModule],
       controllers: [SaudeController],
       providers: [
         // Ordem do Nest: guard (quem é) antes do interceptor (em qual tenant)

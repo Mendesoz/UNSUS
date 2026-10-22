@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { Contexto } from '../../infra/contexto.js';
 import { esquemas, validar } from '../../infra/esquemas.js';
 import { Perfis } from '../../infra/perfis.js';
+import { TerminologiaService } from '../terminologia/index.js';
 import { lotacao } from './tabelas.js';
 
 // Lotação = profissional + estabelecimento + CBO (e equipe, na Atenção Básica).
@@ -12,7 +13,7 @@ const novaLotacao = z
   .strictObject({
     profissionalId: esquemas.uuid,
     estabelecimentoId: esquemas.uuid,
-    // Por enquanto só o formato; a conferência com a tabela CBO vigente vem com as terminologias
+    // Formato aqui; a existência na tabela CBO vigente no início é conferida no serviço
     cbo: esquemas.cbo,
     inicio: esquemas.data,
     fim: esquemas.data.optional(),
@@ -31,10 +32,15 @@ const campos = {
 
 @Injectable()
 export class LotacaoService {
-  constructor(@Inject(Contexto) private readonly contexto: Contexto) {}
+  constructor(
+    @Inject(Contexto) private readonly contexto: Contexto,
+    @Inject(TerminologiaService) private readonly terminologias: TerminologiaService,
+  ) {}
 
   async criar(dados: z.output<typeof novaLotacao>) {
     const { tx, tenantId } = this.contexto.atual;
+    // O CBO precisa existir na tabela oficial vigente no início da lotação
+    await this.terminologias.exigirVigente('CBO', dados.cbo, dados.inicio);
     // Profissional ou estabelecimento de outro tenant não fecham a FK composta: 422
     const [criada] = await tx
       .insert(lotacao)

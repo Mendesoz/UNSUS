@@ -128,3 +128,27 @@ export function clienteDe(
     post: (caminho: string, corpo: unknown) => enviar('post', caminho, corpo),
   };
 }
+
+/**
+ * Códigos de referência na tabela global de terminologias. Idempotente e sem
+ * limpeza: outros testes leem a mesma tabela ao mesmo tempo.
+ */
+export async function garantirTerminologia(
+  dono: pg.Pool,
+  itens: { sistema: string; codigo: string; descricao: string; vigenteDe?: string; vigenteAte?: string }[],
+): Promise<void> {
+  for (const i of itens) {
+    await dono.query(
+      `insert into terminologia (sistema, codigo, descricao, vigente_de, vigente_ate) values ($1, $2, $3, $4, $5)
+       on conflict do nothing`,
+      [i.sistema, i.codigo, i.descricao, i.vigenteDe ?? '2000-01-01', i.vigenteAte ?? null],
+    );
+  }
+}
+
+/** CBOs usados pelos testes: dois vigentes e um que deixou de valer em 2001. */
+export const CBOS_DE_TESTE = [
+  { sistema: 'CBO', codigo: '225125', descricao: 'Médico clínico' },
+  { sistema: 'CBO', codigo: '223505', descricao: 'Enfermeiro' },
+  { sistema: 'CBO', codigo: '225199', descricao: 'Ocupação encerrada (teste)', vigenteAte: '2001-12-31' },
+];
