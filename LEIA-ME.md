@@ -48,6 +48,6 @@ Chegou agora no projeto? Comece pelo [`docs/ONBOARDING.md`](docs/ONBOARDING.md).
 | `apps/api/` | API em NestJS: login pelo Keycloak (com OTP), tenant pelo cabeçalho `X-Tenant-Id`, uma transação por requisição. Suba com `make api` |
 | `apps/api/src/modulos/portabilidade/` | Exportação do prontuário em FHIR R4 (`GET /pacientes/:id/fhir`). Os testes validam o resultado com o validador oficial do HL7, que roda no container `fhir-validador` (porta 3500) |
 | `packages/` | Código compartilhado: `dominio` (CPF, CNS, JSON canônico) e `db` (acesso ao banco com `comTenant`) |
-| `.claude/` | Permissões, hooks e o comando `/nova-tabela` do Claude Code |
+| `.claude/` | Permissões, hooks, o comando `/nova-tabela` e a skill `frontend-design` (D22) do Claude Code |
 | `.githooks/` | Barreiras do commit (segredos e migrações antigas) e do push (nada direto na `main`) |
 | `.github/` | CI e Dependabot |
