@@ -1,0 +1,63 @@
+name: Decisão
+description: Pergunta de produto, de modelo ou de regra que só o dono do produto responde
+labels: ["decisao"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Uma issue com a etiqueta **decisao** não é implementada antes da resposta do dono do produto **nesta issue**. A resposta entra no `docs/decisoes.md`.
+  - type: markdown
+    attributes:
+      value: |
+        > ⚠️ **Nunca cole dado real de paciente, print de sistema em produção nem segredo numa issue.** Use só dados sintéticos.
+  - type: textarea
+    id: contexto
+    attributes:
+      label: Contexto
+      description: O que motiva a pergunta (regra do SUS, manual, decisão anterior) e as opções, com prós e contras.
+    validations:
+      required: true
+  - type: textarea
+    id: o-que-fazer
+    attributes:
+      label: O que fazer
+      description: A pergunta, em uma frase, e a proposta atual.
+    validations:
+      required: true
+  - type: textarea
+    id: pronto
+    attributes:
+      label: Critério de pronto
+      description: Quando a decisão está tomada e até quando ela precisa estar.
+      placeholder: |
+        - [ ] Resposta do dono do produto nesta issue
+        - [ ] Decisão registrada no docs/decisoes.md
+    validations:
+      required: true
+  - type: dropdown
+    id: fase
+    attributes:
+      label: Fase
+      options:
+        - fase-1 (Clínica)
+        - fase-2 (Atenção Básica)
+        - fase-3 (Hospitalar)
+        - Sem fase (infra, doc, ideia)
+    validations:
+      required: true
+  - type: dropdown
+    id: modulo
+    attributes:
+      label: Módulo
+      description: Módulo da API afetado. Escolha mais de um se precisar.
+      multiple: true
+      options:
+        - auditoria
+        - cidadao
+        - clinico
+        - nucleo
+        - portabilidade
+        - terminologia
+        - Fora da API (banco, web, infra, docs)
+    validations:
+      required: true

@@ -1,0 +1,59 @@
+name: Tarefa
+description: Funcionalidade, documentação ou infraestrutura com escopo definido
+labels: ["funcionalidade"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        > ⚠️ **Nunca cole dado real de paciente, print de sistema em produção nem segredo numa issue.** Use só dados sintéticos.
+  - type: textarea
+    id: contexto
+    attributes:
+      label: Contexto
+      description: Por que isto existe. Cite a decisão (D…), a regra do CLAUDE.md ou o trecho do docs/ que motiva a tarefa.
+    validations:
+      required: true
+  - type: textarea
+    id: o-que-fazer
+    attributes:
+      label: O que fazer
+      description: O escopo e, antes de começar, o plano curto (tabelas, arquivos, testes). O plano é aprovado num comentário desta issue.
+    validations:
+      required: true
+  - type: textarea
+    id: pronto
+    attributes:
+      label: Critério de pronto
+      description: Como saber que acabou (testes, comportamento, documentos atualizados).
+      placeholder: |
+        - [ ] make check verde
+        - [ ] docs/ESTADO.md atualizado
+    validations:
+      required: true
+  - type: dropdown
+    id: fase
+    attributes:
+      label: Fase
+      options:
+        - fase-1 (Clínica)
+        - fase-2 (Atenção Básica)
+        - fase-3 (Hospitalar)
+        - Sem fase (infra, doc, ideia)
+    validations:
+      required: true
+  - type: dropdown
+    id: modulo
+    attributes:
+      label: Módulo
+      description: Módulo da API afetado. Escolha mais de um se precisar.
+      multiple: true
+      options:
+        - auditoria
+        - cidadao
+        - clinico
+        - nucleo
+        - portabilidade
+        - terminologia
+        - Fora da API (banco, web, infra, docs)
+    validations:
+      required: true

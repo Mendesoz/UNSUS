@@ -110,7 +110,25 @@ Para criar tabela, use o comando `/nova-tabela`. Ele já inclui RLS, permissões
 
 ## Como trabalhar
 
-- Antes de qualquer mudança grande, apresente um plano curto e espere aprovação.
+- As issues do GitHub são o acompanhamento do projeto. Valem as regras de issue do `CONTRIBUTING.md`:
+  - toda pendência nova vira issue com etiqueta de prioridade;
+  - todo PR cita a issue que resolve (`Fecha #N`);
+  - uma issue com a etiqueta `decisao` não é implementada sem a resposta do dono do produto **nela**.
+- **Antes de começar uma etapa**, abra a issue dela ou atualize a que já existe, com:
+  - o que vai ser feito e por quê;
+  - como: o plano curto (tabelas, arquivos, testes);
+  - o critério de pronto.
+
+  O plano fica na issue, e não só no chat. A aprovação vem num comentário do dono do produto lá, e só depois disso se começa.
+- **Durante o trabalho**, comente na issue quando:
+  - aparecer uma decisão que não estava prevista;
+  - o plano mudar;
+  - algo travar.
+- **Ao fechar a issue**, deixe um comentário final com:
+  - o que foi feito de fato;
+  - o PR que fechou;
+  - o que ficou de fora e virou issue nova, com link.
+- **O que aparecer pelo caminho e não for da etapa atual** (bug, melhoria, dúvida de regra) vira issue nova com `prioridade:depois`. Não resolva na hora.
 - Trabalhe em etapas pequenas, cada uma com testes passando.
 - Rode lint e testes antes de dizer que algo está pronto.
 - Ao fim de cada etapa concluída, atualize no mesmo PR o `docs/ESTADO.md` (feito, em andamento, próximo, pendências) e o `docs/decisoes.md` (decisões novas).
