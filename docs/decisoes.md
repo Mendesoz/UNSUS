@@ -247,7 +247,43 @@ Um registro que não conta é verba perdida.
   - não enviada;
   - oportunidade perdida.
 - A pré-crítica e o painel (Fases 1 e 2) usam as mesmas regras.
-- O que isso já mostra de lacuna no modelo atual está em A8 a A10.
+- O que isso já mostra de lacuna no modelo atual está em A8 a A10 e na D14.
+
+### D14 — O que o modelo precisa ter antes do primeiro cliente real
+
+**Data:** 2026-10-22
+
+**Decisão:**
+- A Fase 0 não ganha nada novo no banco por causa do painel de produção. Ainda não há dado real para perder, e uma coluna ou um índice custa o mesmo agora ou depois.
+- O critério para antecipar é outro: o que é capturado **no momento do fato**, e não dá para reconstruir depois, precisa existir antes do primeiro cliente real (começo da Fase 1, junto com a tela do atendimento):
+  - **data de revisão do cadastro:** `paciente.revisado_em` e quem revisou (A8);
+  - **atendimento programado ou espontâneo:** registrado no Iniciar, para o C1 (A9);
+  - **medições estruturadas:** peso, altura, PA e outras saem do JSON para uma tabela própria (tipo, valor, unidade, data do fato e registro de origem), como a regra 7 faz com os códigos. Uma medição que fica só no JSON não entra no indicador.
+- O que vem de arquivo oficial ou pode ser recalculado depois espera a fase em que for usado:
+  - vínculo e habilitação do CNES por competência;
+  - atributos e relações do SIGTAP;
+  - regras de indicador;
+  - território, raça/cor e etnia.
+
+**Por quê:** um dado de fato que não é capturado na hora não volta mais. Já um arquivo oficial pode ser carregado a qualquer momento.
+
+**O que muda:** nada na Fase 0. Os três itens acima entram no plano do começo da Fase 1.
+
+### D15 — Lacunas do outbox para conferir o envio
+
+**Data:** 2026-10-22
+
+**Decisão:** o `envio_lote` muda junto com o primeiro destino (RNDS, na preparação da Fase 1), e não antes. As mudanças previstas são:
+- **destinos:** o CHECK passa a aceitar BPA-I, APAC e AIH quando cada um existir;
+- **competência:** `competencia`, a competência de realização (D10);
+- **pré-crítica:** um status próprio para o envio barrado por ela, como `bloqueado`, com o motivo (D7), separado de `pendente`, que é o que está na fila;
+- **ligação com a origem:** chaves estrangeiras opcionais para o atendimento e a triagem, no lugar de interpretar o texto de `referencia`;
+- **convênio:** um retorno de glosa (TISS);
+- **LEDI:** o `atendimento.exportado_ledi_em` deixa de ser usado, e a fonte passa a ser o `envio_lote`.
+
+**Por quê:** a causa 5 (não enviada ou rejeitada) só é detectável se cada envio disser para onde vai, de qual competência é, se foi barrado e por quê, e de qual atendimento veio.
+
+**O que muda:** nada na Fase 0. As mudanças entram numa migração junto com o worker do primeiro destino.
 
 ## Decisões técnicas da Fase 0
 
