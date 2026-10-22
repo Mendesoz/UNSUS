@@ -1,6 +1,6 @@
 // Gerado por "make db-tipos" a partir do banco. Não edite à mão.
 import { relations } from "drizzle-orm/relations";
-import { tenant, estabelecimento, equipe, profissional, lotacao, paciente, atendimento, assinatura, envioLote, registroClinico, usuario, registroCodigo } from "./schema.js";
+import { tenant, estabelecimento, equipe, profissional, lotacao, paciente, atendimento, assinatura, envioLote, registroClinico, usuario, pacienteCns, registroCodigo } from "./schema.js";
 
 export const estabelecimentoRelations = relations(estabelecimento, ({one, many}) => ({
 	tenant: one(tenant, {
@@ -22,6 +22,7 @@ export const tenantRelations = relations(tenant, ({many}) => ({
 	envioLotes: many(envioLote),
 	registroClinicos: many(registroClinico),
 	usuarios: many(usuario),
+	pacienteCns: many(pacienteCns),
 	registroCodigos: many(registroCodigo),
 }));
 
@@ -86,6 +87,7 @@ export const pacienteRelations = relations(paciente, ({one, many}) => ({
 		relationName: "paciente_tenantId_paciente_id"
 	}),
 	atendimentos: many(atendimento),
+	pacienteCns: many(pacienteCns),
 }));
 
 export const atendimentoRelations = relations(atendimento, ({one, many}) => ({
@@ -155,6 +157,17 @@ export const usuarioRelations = relations(usuario, ({one}) => ({
 	profissional: one(profissional, {
 		fields: [usuario.tenantId],
 		references: [profissional.id]
+	}),
+}));
+
+export const pacienteCnsRelations = relations(pacienteCns, ({one}) => ({
+	tenant: one(tenant, {
+		fields: [pacienteCns.tenantId],
+		references: [tenant.id]
+	}),
+	paciente: one(paciente, {
+		fields: [pacienteCns.tenantId],
+		references: [paciente.id]
 	}),
 }));
 

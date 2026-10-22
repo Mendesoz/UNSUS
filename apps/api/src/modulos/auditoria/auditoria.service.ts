@@ -3,7 +3,7 @@ import { Contexto } from '../../infra/contexto.js';
 import { LogSeguranca } from '../../infra/log-seguranca.js';
 import { logAcesso } from './tabelas.js';
 
-export type AcaoAuditada = 'ler' | 'criar' | 'corrigir' | 'imprimir' | 'exportar' | 'quebra_de_vidro';
+export type AcaoAuditada = 'ler' | 'criar' | 'alterar' | 'corrigir' | 'imprimir' | 'exportar' | 'quebra_de_vidro';
 
 export interface RegistroDeAcesso {
   acao: AcaoAuditada;

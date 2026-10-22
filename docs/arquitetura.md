@@ -81,6 +81,41 @@ São doze módulos. O MVP da clínica usa sete deles, mais a auditoria, que é t
 | Hospitalar | Internação, mapa de leitos, prescrição e checagem, SAE de enfermagem, dispensação | 3 |
 | Auditoria e segurança | Log de acesso a prontuário, quebra de vidro, consentimentos, relatórios LGPD | Transversal, desde a Fase 0 |
 
+## Fluxo do paciente
+
+Toda entrada na unidade segue o mesmo caminho: chegada, fila, triagem, atendimento e desfecho. O que muda entre os serviços é a porta de entrada e a ordem da fila. **O atendimento só nasce quando o profissional clica em Iniciar.** Agendamento e passagem pela unidade não são produção, então falta e desistência nunca viram faturamento nem envio ao SISAB.
+
+&#91;embedded content: fluxo do paciente · 3 portas de entrada, 1 caminho comum\]
+
+| Tipo de serviço | Porta principal | Ordem da fila | Fase |
+| --- | --- | --- | --- |
+| Especialidades | Agendado, às vezes vindo da regulação | Hora agendada | 1 (clínica) e 2 |
+| APS | Agendado e demanda espontânea | Agendados pela hora; espontânea pela chegada e pela prioridade do acolhimento | 2 |
+| PS | Urgência, sem agenda | Classificação de risco | 3 |
+| Internação | Vinda do PS ou eletiva | Leito e prescrição | 3 |
+
+### Configuração local
+
+O que varia por estado, município ou unidade fica em configuração por setor, com vigência, e não no código:
+
+- **Nomenclatura das etapas:** acolhimento, escuta inicial ou triagem; pronto atendimento ou UPA.
+- **Triagem obrigatória:** sim por padrão; o município pode desligar por setor ou por tipo de atendimento.
+- **Protocolo de classificação de risco:** o do Ministério, um estadual, um da instituição ou o Manchester, que só entra com licença da instituição.
+- **Regulação:** SISREG ou o sistema do estado, como integração plugável.
+- **Campos obrigatórios**, nos três níveis abaixo.
+
+### Obrigatoriedade de campos
+
+O gestor liga e desliga a obrigatoriedade dos campos, mas o que a lei ou uma regra externa exige fica travado. A lista do que é travado também é dado com vigência, porque as regras externas mudam.
+
+| Nível | Pode mudar? | Exemplos |
+| --- | --- | --- |
+| Exigido por lei ou regra externa | Não, travado | Identificação do paciente, profissional e CBO, data, assinatura; CNS ou CPF quando fatura SUS; CID quando o SIGTAP exige |
+| Obrigatório por padrão | O gestor pode desligar | Sinais vitais e queixa principal na triagem |
+| Opcional | O gestor pode tornar obrigatório | Telefone de contato, e-mail, peso fora da triagem |
+
+No modelo de dados, isso vira: a passagem do paciente pela unidade (chegada até desfecho), os itens de fila por etapa (destino, ordem, risco), a triagem, o atendimento criado só no Iniciar e as tabelas de configuração por setor e por campo. A Fase 1 implementa o recorte da clínica: porta agendada, triagem opcional e fila por hora.
+
 ## Modelo de dados
 
 O modelo gira em torno de três ideias: **lotação**, **atendimento** e **registro clínico imutável**.

@@ -4,7 +4,8 @@ import type { Response } from 'express';
 // Restrições do banco com mensagem própria. As outras recebem a mensagem genérica.
 const MENSAGENS: Record<string, string> = {
   paciente_cpf_uk: 'Já existe paciente com este CPF',
-  paciente_cns_uk: 'Já existe paciente com este CNS',
+  paciente_cns_numero_uk: 'Já existe paciente com este CNS',
+  paciente_cns_principal_uk: 'O paciente já tem um CNS principal; tente de novo',
   profissional_tenant_id_cpf_key: 'Já existe profissional com este CPF',
   estabelecimento_tenant_id_cnes_key: 'Já existe estabelecimento com este CNES',
   lotacao_profissional_fk: 'Profissional não encontrado',

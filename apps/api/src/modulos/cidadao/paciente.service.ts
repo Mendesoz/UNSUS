@@ -1,11 +1,12 @@
-import { Inject, Injectable, NotFoundException } from '@nestjs/common';
-import { and, asc, eq, ilike, type SQL } from 'drizzle-orm';
+import { Inject, Injectable, NotFoundException, UnprocessableEntityException } from '@nestjs/common';
+import type { TransacaoTenant } from '@pep/db';
+import { and, asc, desc, eq, ilike, inArray, isNull, type SQL } from 'drizzle-orm';
 import { z } from 'zod';
 import { Contexto } from '../../infra/contexto.js';
 import { erroPostgres } from '../../infra/erros.js';
 import { esquemas, problemas } from '../../infra/esquemas.js';
 import { AuditoriaService } from '../auditoria/index.js';
-import { paciente } from './tabelas.js';
+import { paciente, pacienteCns } from './tabelas.js';
 
 export const dadosPaciente = z.strictObject({
   nome: esquemas.texto(),
@@ -13,10 +14,19 @@ export const dadosPaciente = z.strictObject({
   dataNascimento: esquemas.dataPassada,
   /** M, F ou I (indeterminado) */
   sexo: z.enum(['M', 'F', 'I']),
+  /** Identificador principal do paciente (D5 de docs/decisoes.md) */
   cpf: esquemas.cpf.optional(),
-  cns: esquemas.cns.optional(),
+  /** Todos os CNS do paciente; o primeiro é o principal */
+  cns: z
+    .array(esquemas.cns)
+    .max(10)
+    .refine((l) => new Set(l).size === l.length, 'CNS repetido na lista')
+    .default([]),
   nomeMae: esquemas.texto().optional(),
 });
+
+export const novoCns = z.strictObject({ cns: esquemas.cns, principal: z.boolean().default(false) });
+export const desativacaoCns = z.strictObject({ motivo: esquemas.texto(500) });
 
 export const buscaPaciente = z
   .strictObject({ cpf: esquemas.cpf.optional(), cns: esquemas.cns.optional(), nome: esquemas.texto().min(3).optional() })
@@ -37,7 +47,6 @@ const campos = {
   dataNascimento: paciente.dataNascimento,
   sexo: paciente.sexo,
   cpf: paciente.cpf,
-  cns: paciente.cns,
   nomeMae: paciente.nomeMae,
   origemSistema: paciente.origemSistema,
   origemId: paciente.origemId,
@@ -58,13 +67,19 @@ const colunas = (d: DadosPaciente) => ({
   dataNascimento: d.dataNascimento,
   sexo: d.sexo,
   cpf: d.cpf ?? null,
-  cns: d.cns ?? null,
   nomeMae: d.nomeMae ?? null,
 });
 
+export interface CnsDoPaciente {
+  numero: string;
+  principal: boolean;
+}
+
 /**
  * Cadastro de pacientes (índice mestre do cidadão). Toda leitura e escrita
- * grava em log_acesso pela auditoria.
+ * grava em log_acesso pela auditoria. O CPF é o identificador principal; os
+ * CNS ficam em paciente_cns, vários por paciente, um deles principal. CNS
+ * não se apaga: o errado é desativado, com motivo.
  */
 @Injectable()
 export class PacienteService {
@@ -77,8 +92,9 @@ export class PacienteService {
     const { tx, tenantId } = this.contexto.atual;
     // CPF ou CNS repetido no tenant: o índice único responde 409
     const [criado] = await tx.insert(paciente).values({ tenantId, ...colunas(dados) }).returning(campos);
+    const cns = await this.gravarCns(tx, criado!.id, dados.cns);
     await this.auditoria.registrar({ acao: 'criar', recurso: 'paciente', pacienteId: criado!.id });
-    return criado!;
+    return { ...criado!, cns };
   }
 
   /** Só confirma que o paciente existe no tenant; quem chama registra o acesso. */
@@ -91,13 +107,14 @@ export class PacienteService {
     const [encontrado] = await this.contexto.atual.tx.select(campos).from(paciente).where(eq(paciente.id, id));
     if (!encontrado) throw new NotFoundException('Paciente não encontrado');
     await this.auditoria.registrar({ acao: 'ler', recurso: 'paciente', pacienteId: id });
-    return encontrado;
+    return (await this.comCns([encontrado]))[0]!;
   }
 
   async buscar(filtro: z.output<typeof buscaPaciente>) {
     const condicoes: SQL[] = [];
     if (filtro.cpf) condicoes.push(eq(paciente.cpf, filtro.cpf));
-    if (filtro.cns) condicoes.push(eq(paciente.cns, filtro.cns));
+    // Qualquer CNS ativo do paciente, principal ou não
+    if (filtro.cns) condicoes.push(inArray(paciente.id, this.comCnsAtivo(filtro.cns)));
     if (filtro.nome) condicoes.push(ilike(paciente.nome, `%${filtro.nome.replace(/[\\%_]/g, '\\$&')}%`));
     const encontrados = await this.contexto.atual.tx
       .select(campos)
@@ -108,7 +125,7 @@ export class PacienteService {
     // A busca fica registrada mesmo sem resultado; cada paciente devolvido também
     await this.auditoria.registrar({ acao: 'ler', recurso: 'paciente_busca' });
     for (const p of encontrados) await this.auditoria.registrar({ acao: 'ler', recurso: 'paciente', pacienteId: p.id });
-    return encontrados;
+    return this.comCns(encontrados);
   }
 
   /**
@@ -138,11 +155,13 @@ export class PacienteService {
 
       try {
         // Savepoint por item: um conflito não derruba a importação inteira
+        const importadoEm = new Date().toISOString();
         const id = await tx.transaction(async (sp) => {
           const [criado] = await sp
             .insert(paciente)
-            .values({ tenantId, ...colunas(dados), origemSistema, origemId, importadoEm: new Date().toISOString() })
+            .values({ tenantId, ...colunas(dados), origemSistema, origemId, importadoEm })
             .returning({ id: paciente.id });
+          await this.gravarCns(sp, criado!.id, dados.cns, { origemSistema, importadoEm });
           return criado!.id;
         });
         await this.auditoria.registrar({ acao: 'criar', recurso: 'paciente_importado', pacienteId: id });
@@ -156,10 +175,13 @@ export class PacienteService {
           continue;
         }
         const porCpf = pg.constraint === 'paciente_cpf_uk';
-        const [outro] = await tx
-          .select({ id: paciente.id })
-          .from(paciente)
-          .where(porCpf ? eq(paciente.cpf, dados.cpf!) : eq(paciente.cns, dados.cns!));
+        const [outro] = porCpf
+          ? await tx.select({ id: paciente.id }).from(paciente).where(eq(paciente.cpf, dados.cpf!))
+          : await tx
+              .select({ id: pacienteCns.pacienteId })
+              .from(pacienteCns)
+              .where(and(inArray(pacienteCns.cns, dados.cns), isNull(pacienteCns.desativadoEm)))
+              .limit(1);
         resultados.push({
           origemId,
           situacao: 'conflito',
@@ -179,6 +201,110 @@ export class PacienteService {
       rejeitados: contar('rejeitado'),
       itens: resultados,
     };
+  }
+
+  /** Acrescenta um CNS. Vira o principal se for pedido ou se o paciente ainda não tiver nenhum. */
+  async adicionarCns(pacienteId: string, dados: z.output<typeof novoCns>) {
+    const { tx, tenantId } = this.contexto.atual;
+    await this.exigirPaciente(pacienteId);
+    const atuais = await this.cnsAtivos([pacienteId]);
+    const principal = dados.principal || atuais.length === 0;
+    if (principal) await this.tirarPrincipal(pacienteId);
+    await tx.insert(pacienteCns).values({ tenantId, pacienteId, cns: dados.cns, principal });
+    await this.auditoria.registrar({ acao: 'criar', recurso: 'paciente_cns', pacienteId });
+    return this.listaCns(pacienteId);
+  }
+
+  async definirPrincipal(pacienteId: string, numero: string) {
+    const { tx } = this.contexto.atual;
+    const alvo = await this.exigirCnsAtivo(pacienteId, numero);
+    if (!alvo.principal) {
+      await this.tirarPrincipal(pacienteId);
+      await tx.update(pacienteCns).set({ principal: true }).where(eq(pacienteCns.id, alvo.id));
+    }
+    await this.auditoria.registrar({ acao: 'alterar', recurso: 'paciente_cns', pacienteId });
+    return this.listaCns(pacienteId);
+  }
+
+  /**
+   * Desativa um CNS digitado errado ou de outra pessoa. O número sai da busca
+   * e fica livre para o paciente certo; a linha continua no histórico.
+   */
+  async desativarCns(pacienteId: string, numero: string, motivo: string) {
+    const { tx } = this.contexto.atual;
+    const alvo = await this.exigirCnsAtivo(pacienteId, numero);
+    if (alvo.principal && (await this.cnsAtivos([pacienteId])).length > 1) {
+      throw new UnprocessableEntityException('Este é o CNS principal: defina outro como principal antes de desativá-lo');
+    }
+    await tx
+      .update(pacienteCns)
+      .set({ principal: false, desativadoEm: new Date().toISOString(), motivoDesativacao: motivo })
+      .where(eq(pacienteCns.id, alvo.id));
+    await this.auditoria.registrar({ acao: 'alterar', recurso: 'paciente_cns', pacienteId });
+    return this.listaCns(pacienteId);
+  }
+
+  /** Grava a lista de CNS de um paciente novo; o primeiro é o principal. */
+  private async gravarCns(
+    tx: TransacaoTenant,
+    pacienteId: string,
+    numeros: string[],
+    procedencia: { origemSistema: string; importadoEm: string } | null = null,
+  ): Promise<CnsDoPaciente[]> {
+    if (!numeros.length) return [];
+    const { tenantId } = this.contexto.atual;
+    await tx
+      .insert(pacienteCns)
+      .values(numeros.map((cns, i) => ({ tenantId, pacienteId, cns, principal: i === 0, ...procedencia })));
+    return numeros.map((numero, i) => ({ numero, principal: i === 0 }));
+  }
+
+  /** Pacientes com a lista de CNS ativos (o principal primeiro). */
+  private async comCns<T extends { id: string }>(pacientes: T[]): Promise<(T & { cns: CnsDoPaciente[] })[]> {
+    const todos = await this.cnsAtivos(pacientes.map((p) => p.id));
+    return pacientes.map((p) => ({
+      ...p,
+      cns: todos.filter((c) => c.pacienteId === p.id).map(({ numero, principal }) => ({ numero, principal })),
+    }));
+  }
+
+  private async listaCns(pacienteId: string): Promise<{ cns: CnsDoPaciente[] }> {
+    return { cns: (await this.cnsAtivos([pacienteId])).map(({ numero, principal }) => ({ numero, principal })) };
+  }
+
+  private async cnsAtivos(pacienteIds: string[]) {
+    if (!pacienteIds.length) return [];
+    return this.contexto.atual.tx
+      .select({ id: pacienteCns.id, pacienteId: pacienteCns.pacienteId, numero: pacienteCns.cns, principal: pacienteCns.principal })
+      .from(pacienteCns)
+      .where(and(inArray(pacienteCns.pacienteId, pacienteIds), isNull(pacienteCns.desativadoEm)))
+      .orderBy(desc(pacienteCns.principal), asc(pacienteCns.criadoEm), asc(pacienteCns.cns));
+  }
+
+  /** Subconsulta: ids dos pacientes com este CNS ativo. */
+  private comCnsAtivo(numero: string) {
+    return this.contexto.atual.tx
+      .select({ id: pacienteCns.pacienteId })
+      .from(pacienteCns)
+      .where(and(eq(pacienteCns.cns, numero), isNull(pacienteCns.desativadoEm)));
+  }
+
+  private async exigirPaciente(id: string) {
+    if (!(await this.existe(id))) throw new NotFoundException('Paciente não encontrado');
+  }
+
+  private async exigirCnsAtivo(pacienteId: string, numero: string) {
+    await this.exigirPaciente(pacienteId);
+    const alvo = (await this.cnsAtivos([pacienteId])).find((c) => c.numero === numero);
+    if (!alvo) throw new NotFoundException('CNS não encontrado neste paciente');
+    return alvo;
+  }
+
+  private async tirarPrincipal(pacienteId: string) {
+    await this.contexto.atual.tx
+      .update(pacienteCns)
+      .set({ principal: false })
+      .where(and(eq(pacienteCns.pacienteId, pacienteId), eq(pacienteCns.principal, true)));
   }
 
   private async porOrigem(origemSistema: string, origemId: string): Promise<string | null> {
