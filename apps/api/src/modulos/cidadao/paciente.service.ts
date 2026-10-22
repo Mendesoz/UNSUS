@@ -81,6 +81,12 @@ export class PacienteService {
     return criado!;
   }
 
+  /** Só confirma que o paciente existe no tenant; quem chama registra o acesso. */
+  async existe(id: string): Promise<boolean> {
+    const [achado] = await this.contexto.atual.tx.select({ id: paciente.id }).from(paciente).where(eq(paciente.id, id));
+    return Boolean(achado);
+  }
+
   async buscarPorId(id: string) {
     const [encontrado] = await this.contexto.atual.tx.select(campos).from(paciente).where(eq(paciente.id, id));
     if (!encontrado) throw new NotFoundException('Paciente não encontrado');

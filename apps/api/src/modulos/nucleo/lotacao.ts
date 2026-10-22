@@ -1,5 +1,5 @@
-import { Body, Controller, Get, Inject, Injectable, Post, Query } from '@nestjs/common';
-import { asc, eq } from 'drizzle-orm';
+import { Body, Controller, Get, Inject, Injectable, Post, Query, UnprocessableEntityException } from '@nestjs/common';
+import { and, asc, eq, gte, isNull, lte, or } from 'drizzle-orm';
 import { z } from 'zod';
 import { Contexto } from '../../infra/contexto.js';
 import { esquemas, validar } from '../../infra/esquemas.js';
@@ -47,6 +47,24 @@ export class LotacaoService {
       .values({ tenantId, ...dados, fim: dados.fim ?? null })
       .returning(campos);
     return criada!;
+  }
+
+  /**
+   * Lotação ativa no dia (início <= dia <= fim). Se profissionalId vier, a
+   * lotação também precisa ser dele. 422 se não estiver.
+   */
+  async exigirAtiva(id: string, dia: string, profissionalId?: string) {
+    const [achada] = await this.contexto.atual.tx.select(campos).from(lotacao).where(eq(lotacao.id, id));
+    if (!achada) throw new UnprocessableEntityException('Lotação não encontrada');
+    if (profissionalId && achada.profissionalId !== profissionalId) {
+      throw new UnprocessableEntityException('A lotação não é do profissional logado');
+    }
+    const [ativa] = await this.contexto.atual.tx
+      .select({ id: lotacao.id })
+      .from(lotacao)
+      .where(and(eq(lotacao.id, id), lte(lotacao.inicio, dia), or(isNull(lotacao.fim), gte(lotacao.fim, dia))));
+    if (!ativa) throw new UnprocessableEntityException(`A lotação não estava ativa em ${dia}`);
+    return achada;
   }
 
   listar(profissionalId?: string) {
