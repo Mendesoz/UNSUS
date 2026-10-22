@@ -64,6 +64,7 @@ Decisões de produto e de modelo: `docs/decisoes.md`. Toda decisão nova entra l
 10. **Dados e segredos.**
     - Nunca use dados reais de pacientes em seeds, testes, fixtures ou logs. Use apenas dados sintéticos.
     - Nunca coloque segredos no repositório (use `.env` fora do git e `.env.example` com placeholders).
+    - Dado real de paciente nunca vai para servidor de terminologia externo (como o tx.fhir.org que o validador FHIR consulta). Perto de dado real, a terminologia passa a ser local.
 11. **Origem do código.** Não use código, documentação nem dados de outros fornecedores ou empregadores. Tudo é escrito do zero ou vem de bibliotecas abertas com licença compatível.
 12. **Produção conta.** A verba do SUS depende do que foi registrado, aceito e contado, e não do que foi feito (`docs/producao-indicadores.md`).
     - Todo dado clínico ou de cadastro é modelado para poder ser contado: estruturado, com data do fato, lotação (CBO, CNES), paciente identificado e finalizado.

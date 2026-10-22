@@ -111,7 +111,10 @@ Onde o CPF ou o CNS é exigido está na D7.
 - as rotas passam a exigir uma permissão;
 - surgem tabelas de permissão por perfil e de extras por usuário.
 
-A fase em que isso entra ainda está em aberto (A4).
+**Complemento (2026-10-22):**
+- As permissões extras por usuário só **acrescentam** ao perfil. Por ora, não existe negação de permissão.
+- Se a negação for necessária no futuro, ela vai exigir uma regra de precedência explícita entre perfil, extra e negação, registrada como decisão própria.
+- As permissões granulares entram no começo da Fase 1, junto com a web (D16).
 
 ### D7 — A exigência de CPF ou CNS é regra por destino, com vigência
 
@@ -256,7 +259,7 @@ Um registro que não conta é verba perdida.
 **Decisão:**
 - A Fase 0 não ganha nada novo no banco por causa do painel de produção. Ainda não há dado real para perder, e uma coluna ou um índice custa o mesmo agora ou depois.
 - O critério para antecipar é outro: o que é capturado **no momento do fato**, e não dá para reconstruir depois, precisa existir antes do primeiro cliente real (começo da Fase 1, junto com a tela do atendimento):
-  - **data de revisão do cadastro:** `paciente.revisado_em` e quem revisou (A8);
+  - **data de revisão do cadastro:** histórico de eventos de revisão, com quem revisou (D17);
   - **atendimento programado ou espontâneo:** registrado no Iniciar, para o C1 (A9);
   - **medições estruturadas:** peso, altura, PA e outras saem do JSON para uma tabela própria (tipo, valor, unidade, data do fato e registro de origem), como a regra 7 faz com os códigos. Uma medição que fica só no JSON não entra no indicador.
 - O que vem de arquivo oficial ou pode ser recalculado depois espera a fase em que for usado:
@@ -285,6 +288,58 @@ Um registro que não conta é verba perdida.
 
 **O que muda:** nada na Fase 0. As mudanças entram numa migração junto com o worker do primeiro destino.
 
+### D16 — Permissões granulares entram no começo da Fase 1
+
+**Data:** 2026-10-22. Resolve a pendência A4.
+
+**Decisão:** as permissões granulares por perfil, com extras por usuário (D6), entram no começo da Fase 1, junto com a web.
+
+**Por quê:** a web é a primeira consumidora que precisa esconder ou mostrar ações conforme a permissão. Na Fase 0, o `@Perfis` cobre a API.
+
+**O que muda:** no começo da Fase 1, o `@Perfis` dá lugar a permissões nomeadas, com tabelas de permissão por perfil e de extras por usuário.
+
+### D17 — Revisão do cadastro como histórico de eventos
+
+**Data:** 2026-10-22. Resolve a pendência A8.
+
+**Decisão:** a revisão do cadastro do paciente é modelada como uma **tabela de eventos de revisão**, append-only, e não como um campo único:
+- cada evento guarda quando aconteceu, quem revisou (o usuário e a lotação) e a origem (recepção, ACS, CADSUS ou importação);
+- a "última revisão" é calculada a partir desses eventos.
+
+Se o custo da tabela for alto no momento de implementar, entra primeiro o campo `paciente.revisado_em`, com uma pendência explícita para virar log **antes de qualquer uso em produção**.
+
+**Por quê:** o componente de vínculo conta o cadastro revisado nos últimos 24 meses. É preciso **provar o histórico** de atualização cadastral desses 24 meses, e não só a data da última revisão.
+
+**O que muda:**
+- Entra a tabela `paciente_revisao`, criada pelo `/nova-tabela`, com RLS, sem `UPDATE` nem `DELETE` para a aplicação e com o teste de isolamento.
+- Entra uma rota para registrar a revisão, que também grava no `log_acesso`.
+- **Quando:** antes do primeiro cliente real (D14).
+
+### D18 — Programado ou espontâneo vem da porta de entrada
+
+**Data:** 2026-10-22. Resolve a pendência A9.
+
+**Decisão:** o C1 separa o atendimento programado do espontâneo pela porta de entrada da passagem (D2): agendado ou demanda espontânea. O atendimento sem passagem (registro tardio ou importado) recebe o campo direto.
+
+**Por quê:** o dado nasce onde o paciente entrou, e não é digitado de novo no atendimento.
+
+**O que muda:**
+- A passagem guarda a porta de entrada (Fase 1).
+- O atendimento ganha um campo próprio, preenchido pela passagem ou informado direto quando não há passagem.
+- **Quando:** antes do primeiro cliente real (D14).
+
+### D19 — Problemas ativos em tabela própria
+
+**Data:** 2026-10-22. Resolve a pendência A10.
+
+**Decisão:** os problemas do paciente (gestação, hipertensão, diabetes e outros) ficam na tabela `problema`, com o código (CID-10 ou CIAP-2), o início, o fim e o registro clínico de origem.
+
+**Por quê:** o C3 a C5 contam o problema **ativo** no prontuário, e não o código digitado num atendimento.
+
+**O que muda:**
+- A tabela `problema` entra na Fase 1, com o atendimento clínico.
+- Ativar, encerrar ou corrigir um problema sempre aponta para o registro clínico que justificou a mudança.
+
 ## Decisões técnicas da Fase 0
 
 Tomadas em 2026-10-19, junto com o plano da Fase 0.
@@ -308,17 +363,14 @@ Tomadas em 2026-10-19, junto com o plano da Fase 0.
     | Código CID-10 ou CIAP-2 | Condition | Só da versão vigente do registro |
     | Código SIGTAP | Procedure | Só da versão vigente do registro |
   - **provisório:** as URIs de identificador (os OIDs de CPF, CNS e CNES), as dos CodeSystem brasileiros e a base das extensões próprias (`http://unsus.local/...`). Elas serão conferidas com os NamingSystem e CodeSystem da RNDS quando os perfis entrarem;
-  - **o validador do HL7** (container `fhir-validador`) baixa os pacotes do FHIR em packages.fhir.org e consulta o servidor de terminologia tx.fhir.org. Ele só recebe códigos de terminologia de dados sintéticos de teste e nunca é usado com dado real.
+  - **URLs canônicas num ponto só (2026-10-22):** todas ficam em `apps/api/src/modulos/portabilidade/canonicos.ts`. Quando o domínio próprio for registrado, a troca da base das extensões é uma linha (`BASE_CANONICA`);
+  - **o validador do HL7** (container `fhir-validador`) baixa os pacotes do FHIR em packages.fhir.org e consulta o servidor de terminologia tx.fhir.org. Ele só recebe códigos de terminologia de dados sintéticos de teste e nunca é usado com dado real;
+  - **regra (2026-10-22, regra 10 do CLAUDE.md):** dado real de paciente nunca vai para servidor de terminologia externo. Perto de dado real, a terminologia passa a ser local.
 - **Web:** a web mínima (login e "quem sou eu") fica para o começo da Fase 1. Na Fase 0, a parte clínica é só API.
 - **Dados de teste:** CPF e CNS saem de um gerador com dígitos verificadores válidos. Para uma demonstração, o banco é recriado do zero.
 
 ## Em aberto
 
-| # | Pergunta | Proposta atual | Até quando |
-| --- | --- | --- | --- |
-| A4 | Em que fase entram as permissões granulares (D6)? | Começo da Fase 1, junto com a web | Antes da Fase 1 |
-| A8 | Como saber se o cadastro está atualizado (revisado nos últimos 24 meses, para o componente de vínculo)? Hoje o `paciente` só tem `criado_em` | `paciente.revisado_em` (e quem revisou), atualizado quando a recepção ou o ACS confirma o cadastro, e não a cada leitura | Antes do cadastro com CADSUS (Fase 2); se possível, já na Fase 1 |
-| A9 | Como o C1 separa atendimento programado de espontâneo? | Pela porta de entrada da passagem (D2): agendado ou demanda espontânea. O atendimento sem passagem (registro tardio, importado) recebe o campo direto | Com a passagem (Fase 1) |
-| A10 | Onde ficam os problemas ativos (CID ou CIAP de gestação, hipertensão, diabetes) que os C3 a C5 exigem? | Tabela `problema` (Fase 1, já prevista na arquitetura), com início, fim e o registro clínico de origem | Fase 1 |
+Nenhuma pendência no momento. Uma pergunta nova entra aqui numa tabela (número, pergunta, proposta atual e até quando).
 
-Resolvidas em 2026-10-21: A1 virou D9, A2 virou D7, A3 virou D8, A5 virou D10, A6 virou D11 e A7 virou D12.
+Resolvidas em 2026-10-21: A1 virou D9, A2 virou D7, A3 virou D8, A5 virou D10, A6 virou D11 e A7 virou D12. Em 2026-10-22: A4 virou D16, A8 virou D17, A9 virou D18 e A10 virou D19.

@@ -204,7 +204,7 @@ create table paciente (
   data_nascimento       date not null,
   sexo                  char(1) not null,
   cpf                   char(11),
-  cns                   char(15),
+  cns                   char(15),                       -- saiu: ver D5 em docs/decisoes.md (tabela paciente_cns)
   nome_mae              text,
   equipe_referencia_id  uuid references equipe(id),
   unificado_em          uuid references paciente(id),   -- deduplicação
@@ -214,7 +214,7 @@ create table paciente (
   criado_em             timestamptz not null default now()
 );
 create unique index on paciente (tenant_id, cpf) where cpf is not null;
-create unique index on paciente (tenant_id, cns) where cns is not null;
+create unique index on paciente (tenant_id, cns) where cns is not null;  -- substituído por paciente_cns (D5)
 
 -- Atendimento e registro clínico
 create table atendimento (
