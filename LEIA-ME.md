@@ -29,6 +29,8 @@ O `make db-test` prova que o isolamento entre clientes e a imutabilidade estão 
 
 Rode `make` para ver todos os comandos.
 
+Chegou agora no projeto? Comece pelo [`docs/ONBOARDING.md`](docs/ONBOARDING.md).
+
 ## Onde está cada coisa
 
 | Caminho | Conteúdo |

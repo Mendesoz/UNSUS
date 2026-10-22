@@ -8,7 +8,7 @@ EXEC := $(DC) exec -T db
 export POSTGRES_USER POSTGRES_PASSWORD POSTGRES_DB POSTGRES_PORT PEP_APP_PASSWORD KEYCLOAK_ADMIN KEYCLOAK_ADMIN_PASSWORD
 
 .DEFAULT_GOAL := ajuda
-.PHONY: ajuda setup dev up down db-migrate db-seed db-reset db-test db-tipos terminologia api psql check logs
+.PHONY: ajuda setup dev up down db-migrate db-seed db-reset db-test db-tipos terminologia api psql teste check logs
 
 ajuda: ## Mostra esta lista
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-12s %s\n", $$1, $$2}'
@@ -56,7 +56,11 @@ api: ## Compila e sobe a API local na porta 3001 (precisa do make dev)
 psql: ## Abre o psql no banco de desenvolvimento
 	@$(DC) exec db psql
 
-check: db-test ## Tudo que o CI roda: testes do banco e, quando existir, lint e testes do código
+teste: ## Roda os testes de um pacote com as credenciais do .env. Ex.: make teste PACOTE=@pep/api
+	@pnpm --filter $(or $(PACOTE),@pep/api) test
+
+check: db-test ## Tudo que o CI roda: banco, lint, tipos, testes do código e a conferência do docs/ONBOARDING.md
+	@sh scripts/conferir-onboarding.sh
 	@if [ -f package.json ]; then pnpm -r --if-present lint && pnpm -r --if-present typecheck && pnpm -r --if-present test; fi
 
 logs: ## Mostra os logs dos containers
