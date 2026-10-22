@@ -2,9 +2,25 @@
 
 Regras de convivência no repositório. Elas valem para pessoas e para o Claude Code. Para montar o ambiente, veja o [`docs/ONBOARDING.md`](docs/ONBOARDING.md). As regras invioláveis do sistema estão no [`CLAUDE.md`](CLAUDE.md).
 
+## Antes de tudo: origem do código (regra 11)
+
+**Não use código, documentação nem dados de outros fornecedores ou de empregadores, atuais ou antigos.**
+- Todo código é escrito do zero ou vem de bibliotecas abertas com licença compatível.
+- Terminologias e layouts só vêm de fonte pública oficial (DATASUS, MTE, documentação pública do e-SUS APS), com a origem e a data registradas na D20 do `docs/decisoes.md`.
+- Se você já trabalhou em outro prontuário, não traga trechos, schemas, telas nem nomes internos de lá.
+- Na dúvida sobre a origem de algo, pergunte antes de commitar.
+
+## Tudo entra por PR, nunca direto na `main`
+
+- Toda mudança entra na `main` por pull request, inclusive uma correção de uma linha e uma mudança só de documentação.
+- O GitHub gratuito não protege branches em repositório privado. Por isso, a barreira fica em três lugares:
+  - o hook `.githooks/pre-push` recusa push para a `main`. O `make setup` liga esse hook;
+  - o `.claude/settings.json` proíbe o Claude Code de fazer push para a `main`;
+  - o combinado: ninguém desliga o hook nem usa `--no-verify`.
+
 ## Branches
 
-- Nunca se trabalha direto na `main`. Cada etapa tem sua branch, e uma branch serve a uma etapa só.
+- Cada etapa tem sua branch, e uma branch serve a uma etapa só.
 - O nome é `<tipo>/<assunto-curto>`, em português, com letras minúsculas, sem acento e com hífens.
 
 | Tipo | Quando usar | Exemplo |
@@ -47,7 +63,7 @@ Regras de convivência no repositório. Elas valem para pessoas e para o Claude 
    - Guia de onboarding em dia.
 4. **Revisão:**
    - Todo PR de um desenvolvedor é revisado pelo Eric, dono do produto, antes do merge.
-   - O plano atual do GitHub não permite proteger a `main`. Por isso, a regra vale por combinado: ninguém faz merge do próprio PR sem aprovação.
+   - Como a `main` não tem proteção no GitHub, a revisão também vale por combinado: ninguém faz merge do próprio PR sem aprovação.
 5. **Merge:** sempre por squash, com a branch apagada depois.
 6. **PR do Dependabot:**
    - É mergeado se o CI passar, sem precisar de revisão.
@@ -74,4 +90,3 @@ A decisão tomada entra no `docs/decisoes.md` no mesmo PR, com data e motivo.
 
 - **Dado de paciente:** só sintético. Dado real nunca entra em seed, teste, fixture, log, print de tela nem descrição de PR.
 - **Segredos:** ficam no `.env`, que está fora do git. O `.env.example` tem só placeholders.
-- **Material de terceiros:** não copie código, documentação nem dados de outros fornecedores ou de empregadores (regra 11).

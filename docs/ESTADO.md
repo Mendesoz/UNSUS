@@ -12,7 +12,7 @@ Os termos do domínio (lotação, passagem, competência...) estão no glossári
 
 | Fase | Critério de pronto | Situação |
 | --- | --- | --- |
-| 0 — Fundação e portabilidade | Testes de isolamento passando e um prontuário completo exportado em FHIR válido | **Pronta.** O validador oficial do HL7 aceita a exportação com zero erros |
+| 0 — Fundação e portabilidade | Testes de isolamento passando e um prontuário completo exportado em FHIR válido | **Pronta.** Finalizar e cancelar (D8, D11) estão no PR #21. A exportação de um prontuário completo passa no validador oficial do HL7 com zero erros, e isso é conferido a cada PR pelo `apps/api/test/exportacao.test.ts` |
 | 1 — Clínica (MVP) | Clínicas pagando e uma migração real sem perda de histórico | **Começando.** O plano da fase ainda não foi aprovado |
 | 2 — Atenção Básica | UBS piloto e lotes LEDI aceitos no SISAB | Não começou |
 | 3 — Hospitalar | — | Não começou |
@@ -75,7 +75,7 @@ Em todas as rotas:
 ### Documentação
 
 - `docs/ONBOARDING.md`: guia para quem chega, conferido pelo CI.
-- `docs/decisoes.md`: decisões D1 a D19.
+- `docs/decisoes.md`: decisões D1 a D21.
 - `docs/arquitetura.md`, `docs/producao-indicadores.md` e `docs/regras-backoffice.md`.
 
 ## Em andamento
@@ -91,7 +91,7 @@ Nenhuma etapa de código está aberta.
 **Ordem proposta, ainda não aprovada.** O plano da Fase 1 será apresentado e aprovado antes da primeira linha de código.
 
 1. **Web mínima e permissões granulares (D16):** Next.js com login e "quem sou eu", e permissões nomeadas por perfil, com extras por usuário (D6).
-2. **Passagem e fila (D2):** chegada, fila e porta de entrada (agendado ou espontâneo). O atendimento ganha o campo de programado ou espontâneo (D18).
+2. **Passagem e fila (D2):** chegada, fila e porta de entrada. O atendimento ganha o tipo de atendimento com os valores do LEDI. A porta de entrada preenche o valor padrão, e o profissional pode corrigir (D18).
 3. **Triagem / escuta inicial (D3, D9, D12):** tabela própria, ligada ao registro clínico.
 4. **O que precisa existir antes do primeiro cliente real (D14):**
    - medições estruturadas (peso, altura, PA...) em tabela própria;
@@ -110,9 +110,9 @@ Nenhuma etapa de código está aberta.
 
 | Item | Para quê |
 | --- | --- |
-| Arquivos oficiais de CBO, CID-10, CIAP-2 e SIGTAP em `data/terminologias/` | Conferir a primeira carga real contra os carregadores |
-| Layout LEDI vigente e a tabela SIGTAP da escuta inicial | Fechar a triagem (D9) |
-| Domínio próprio | Trocar a `BASE_CANONICA` em `apps/api/src/modulos/portabilidade/canonicos.ts` (é uma linha) |
+| Arquivos oficiais de CBO, CID-10 e SIGTAP em `data/terminologias/`, com a origem e a data registradas na D20 | Conferir a primeira carga real contra os carregadores |
+| Confirmação da licença da CIAP-2 | Só depois disso a CIAP-2 é carregada (D20) |
+| Layout LEDI vigente e a tabela SIGTAP da escuta inicial | Fechar a triagem (D9) e os valores do tipo de atendimento (D18) |
 
 ### Combinadas, com momento marcado
 
@@ -131,6 +131,7 @@ Nenhuma etapa de código está aberta.
 | Armazenamento compatível com S3 para anexos | Fase 1, quando houver anexos |
 | Fornecedor e forma da assinatura ICP-Brasil para receita e atestado | Antes da etapa de receita e atestado |
 | Onde o sistema roda em produção (nuvem e região) | Antes do primeiro cliente real |
-| Nome comercial do produto (UNSUS é codinome) | Sem prazo |
+| Nome comercial e domínio próprio (UNSUS é codinome; o domínio não será comprado agora, e a troca é uma linha em `canonicos.ts`) | Sem prazo |
+| Forma de guardar a restrição de sigilo do registro (D21) | Quando o sigilo for implementado |
 
 Em [`docs/decisoes.md`](decisoes.md#em-aberto), a seção "Em aberto" está vazia: nenhuma pergunta de modelo está pendente.

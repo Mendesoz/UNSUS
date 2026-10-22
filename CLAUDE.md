@@ -99,7 +99,9 @@ O que já roda sozinho, e não deve ser desligado nem contornado:
   - Antes de editar, bloqueiam mudanças em migração já commitada.
   - Depois de editar uma migração ou um teste, rodam `make db-test`. Se o hook devolver erro, corrija antes de seguir.
 - **Teste `db/tests/0000_estrutura.sql`:** falha se qualquer tabela ficar sem `tenant_id` (a não ser que tenha a marca `[global]`) ou sem RLS completa.
-- **Hook de pre-commit do git:** bloqueia `.env` e alteração de migração antiga.
+- **Hooks do git** (`.githooks`):
+  - o pre-commit bloqueia o `.env` e a alteração de migração antiga;
+  - o pre-push bloqueia o push direto na `main`, porque tudo entra por PR.
 - **CI no GitHub Actions:** banco, imutabilidade das migrações, varredura de segredos e, quando existir, lint, tipos e testes do código.
 - **Dependabot:** abre PRs semanais de atualização.
 - **`scripts/conferir-onboarding.sh`:** no `make check` e no CI, falha se o `docs/ONBOARDING.md` não citar todo comando do `make`, pasta versionada, serviço do compose e módulo da API.

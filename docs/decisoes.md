@@ -115,6 +115,7 @@ Onde o CPF ou o CNS é exigido está na D7.
 - As permissões extras por usuário só **acrescentam** ao perfil. Por ora, não existe negação de permissão.
 - Se a negação for necessária no futuro, ela vai exigir uma regra de precedência explícita entre perfil, extra e negação, registrada como decisão própria.
 - As permissões granulares entram no começo da Fase 1, junto com a web (D16).
+- O sigilo de um registro (saúde mental, por exemplo) **não** é negação de permissão. Ele é uma restrição no próprio registro (D21) e não depende da regra de precedência acima.
 
 ### D7 — A exigência de CPF ou CNS é regra por destino, com vigência
 
@@ -346,6 +347,11 @@ Se o custo da tabela for alto no momento de implementar, entra primeiro o campo 
 - O atendimento ganha um campo próprio, preenchido pela passagem ou informado direto quando não há passagem.
 - **Quando:** antes do primeiro cliente real (D14).
 
+**Correção (2026-10-22):**
+- O atendimento guarda o **tipo de atendimento** com os valores do LEDI, e não um campo só de programado ou espontâneo. O C1 é calculado a partir desse tipo.
+- A porta de entrada da passagem só **preenche o valor padrão**, e o profissional pode corrigir no atendimento. Sem passagem (registro tardio ou importado), o valor é informado direto.
+- Os valores são os do layout LEDI vigente, carregados como dado com vigência (regra 12). Eles serão conferidos no layout quando ele chegar (D20).
+
 ### D19 — Problemas ativos em tabela própria
 
 **Data:** 2026-10-22. Resolve a pendência A10.
@@ -357,6 +363,47 @@ Se o custo da tabela for alto no momento de implementar, entra primeiro o campo 
 **O que muda:**
 - A tabela `problema` entra na Fase 1, com o atendimento clínico.
 - Ativar, encerrar ou corrigir um problema sempre aponta para o registro clínico que justificou a mudança.
+
+### D20 — Origem e data de cada arquivo de terminologia
+
+**Data:** 2026-10-22
+
+**Decisão:**
+- Os arquivos de `data/terminologias/` vêm só de fonte pública oficial:
+  - DATASUS, para CID-10 e SIGTAP;
+  - MTE, para a CBO;
+  - documentação pública do e-SUS APS, para o layout LEDI.
+- Os arquivos são baixados à mão pelo dono do produto. Cada um tem a origem e a data registradas na tabela abaixo, no mesmo PR que conferir a carga.
+- **A CIAP-2 só entra depois de confirmada a licença.** A classificação é da WONCA, e a tradução brasileira é da SBMFC. Até lá, o carregador existe, mas nenhum arquivo é carregado.
+
+| Arquivo | Fonte oficial | Endereço | Versão ou competência | Baixado em |
+| --- | --- | --- | --- | --- |
+| CBO (`cbo2002-ocupacao.csv`) | MTE | — | — | aguardando |
+| CID-10 (`CID-10-CATEGORIAS.CSV`, `CID-10-SUBCATEGORIAS.CSV`) | DATASUS | — | — | aguardando |
+| SIGTAP (`TabelaUnificada_AAAAMM`) | DATASUS | — | — | aguardando |
+| Layout LEDI | e-SUS APS (documentação pública) | — | — | aguardando |
+| CIAP-2 | — | — | — | bloqueada até confirmar a licença |
+
+**Por quê:**
+- A regra 11 proíbe dados de outros fornecedores.
+- Uma carga só é auditável se for possível dizer de onde veio cada código e de quando ele é.
+
+**O que muda:** a primeira carga real preenche a tabela. Cada carga nova acrescenta uma linha, e as antigas ficam.
+
+### D21 — Sigilo é restrição no registro, não negação de permissão
+
+**Data:** 2026-10-22
+
+**Decisão:**
+- Um registro sigiloso (saúde mental, por exemplo) leva a restrição **no próprio registro**. A restrição diz quem pode lê-lo além do autor.
+- Isso **não** é uma negação de permissão do usuário. As permissões continuam só acrescentando (D6), e o sigilo não exige a regra de precedência.
+
+**Por quê:** o sigilo é uma propriedade do dado, e não de quem acessa. Tratar o sigilo como negação misturaria os dois conceitos e obrigaria a criar a precedência que a D6 deixou de fora.
+
+**O que muda:**
+- Quando o sigilo for implementado, a leitura confere duas coisas: a permissão do usuário **e** a restrição do registro.
+- O registro clínico é imutável. Por isso, a forma de guardar a restrição será decidida nessa etapa: ela pode nascer com o registro ou ficar numa tabela à parte, com histórico.
+- O acesso negado pela restrição vai para o log de segurança.
 
 ## Decisões técnicas da Fase 0
 
@@ -381,7 +428,7 @@ Tomadas em 2026-10-19, junto com o plano da Fase 0.
     | Código CID-10 ou CIAP-2 | Condition | Só da versão vigente do registro |
     | Código SIGTAP | Procedure | Só da versão vigente do registro |
   - **provisório:** as URIs de identificador (os OIDs de CPF, CNS e CNES), as dos CodeSystem brasileiros e a base das extensões próprias (`http://unsus.local/...`). Elas serão conferidas com os NamingSystem e CodeSystem da RNDS quando os perfis entrarem;
-  - **URLs canônicas num ponto só (2026-10-22):** todas ficam em `apps/api/src/modulos/portabilidade/canonicos.ts`. Quando o domínio próprio for registrado, a troca da base das extensões é uma linha (`BASE_CANONICA`);
+  - **URLs canônicas num ponto só (2026-10-22):** todas ficam em `apps/api/src/modulos/portabilidade/canonicos.ts`. Quando o domínio próprio for registrado, a troca da base das extensões é uma linha (`BASE_CANONICA`). **O domínio não será comprado agora (2026-10-22):** a base continua `http://unsus.local/fhir`;
   - **o validador do HL7** (container `fhir-validador`) baixa os pacotes do FHIR em packages.fhir.org e consulta o servidor de terminologia tx.fhir.org. Ele só recebe códigos de terminologia de dados sintéticos de teste e nunca é usado com dado real;
   - **regra (2026-10-22, regra 10 do CLAUDE.md):** dado real de paciente nunca vai para servidor de terminologia externo. Perto de dado real, a terminologia passa a ser local.
 - **Web:** a web mínima (login e "quem sou eu") fica para o começo da Fase 1. Na Fase 0, a parte clínica é só API.

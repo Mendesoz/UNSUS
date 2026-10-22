@@ -170,7 +170,7 @@ Como os testes funcionam:
 | `docs/` | Arquitetura, decisões, produção e indicadores, backoffice e este guia | O porquê das coisas |
 | `scripts/` | `setup.sh` e `conferir-onboarding.sh` | Automação que não cabe no `Makefile` |
 | `.claude/` | Permissões, hooks e o comando `/nova-tabela` do Claude Code | O Claude Code segue as mesmas regras e é barrado pelos mesmos hooks |
-| `.githooks/` | Pre-commit: bloqueia o `.env`, a alteração de migração antiga e segredos | Barreiras para pessoas, com ou sem Claude |
+| `.githooks/` | Pre-commit: bloqueia o `.env`, a alteração de migração antiga e segredos. Pre-push: bloqueia o push direto na `main` | Barreiras para pessoas, com ou sem Claude |
 | `.github/` | CI (banco, migrações imutáveis, segredos, código) e Dependabot | O mesmo que o `make check`, a cada PR |
 
 ## Como trabalhar
