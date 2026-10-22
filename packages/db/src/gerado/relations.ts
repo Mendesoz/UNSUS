@@ -1,6 +1,6 @@
 // Gerado por "make db-tipos" a partir do banco. Não edite à mão.
 import { relations } from "drizzle-orm/relations";
-import { tenant, estabelecimento, equipe, profissional, lotacao, paciente, atendimento, assinatura, envioLote, registroClinico, usuario, pacienteCns, registroCodigo } from "./schema.js";
+import { tenant, estabelecimento, equipe, profissional, lotacao, paciente, assinatura, envioLote, registroClinico, atendimento, usuario, pacienteCns, registroCodigo } from "./schema.js";
 
 export const estabelecimentoRelations = relations(estabelecimento, ({one, many}) => ({
 	tenant: one(tenant, {
@@ -17,10 +17,10 @@ export const tenantRelations = relations(tenant, ({many}) => ({
 	profissionals: many(profissional),
 	lotacaos: many(lotacao),
 	pacientes: many(paciente),
-	atendimentos: many(atendimento),
 	assinaturas: many(assinatura),
 	envioLotes: many(envioLote),
 	registroClinicos: many(registroClinico),
+	atendimentos: many(atendimento),
 	usuarios: many(usuario),
 	pacienteCns: many(pacienteCns),
 	registroCodigos: many(registroCodigo),
@@ -65,8 +65,8 @@ export const lotacaoRelations = relations(lotacao, ({one, many}) => ({
 		fields: [lotacao.tenantId],
 		references: [equipe.id]
 	}),
-	atendimentos: many(atendimento),
 	registroClinicos: many(registroClinico),
+	atendimentos: many(atendimento),
 }));
 
 export const pacienteRelations = relations(paciente, ({one, many}) => ({
@@ -88,22 +88,6 @@ export const pacienteRelations = relations(paciente, ({one, many}) => ({
 	}),
 	atendimentos: many(atendimento),
 	pacienteCns: many(pacienteCns),
-}));
-
-export const atendimentoRelations = relations(atendimento, ({one, many}) => ({
-	tenant: one(tenant, {
-		fields: [atendimento.tenantId],
-		references: [tenant.id]
-	}),
-	paciente: one(paciente, {
-		fields: [atendimento.tenantId],
-		references: [paciente.id]
-	}),
-	lotacao: one(lotacao, {
-		fields: [atendimento.tenantId],
-		references: [lotacao.id]
-	}),
-	registroClinicos: many(registroClinico),
 }));
 
 export const assinaturaRelations = relations(assinatura, ({one, many}) => ({
@@ -147,6 +131,22 @@ export const registroClinicoRelations = relations(registroClinico, ({one, many})
 		references: [assinatura.id]
 	}),
 	registroCodigos: many(registroCodigo),
+}));
+
+export const atendimentoRelations = relations(atendimento, ({one, many}) => ({
+	registroClinicos: many(registroClinico),
+	tenant: one(tenant, {
+		fields: [atendimento.tenantId],
+		references: [tenant.id]
+	}),
+	paciente: one(paciente, {
+		fields: [atendimento.tenantId],
+		references: [paciente.id]
+	}),
+	lotacao: one(lotacao, {
+		fields: [atendimento.tenantId],
+		references: [lotacao.id]
+	}),
 }));
 
 export const usuarioRelations = relations(usuario, ({one}) => ({

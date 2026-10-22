@@ -59,6 +59,8 @@ export class RegistroService {
     const { tx, tenantId, usuario } = this.contexto.atual;
     if (!usuario.profissionalId) throw new ForbiddenException('Só profissional de saúde registra no prontuário');
     const atend = await this.atendimentos.exigir(atendimentoId);
+    // O banco também recusa (gatilho), inclusive com cancelamento simultâneo
+    if (atend.status === 'cancelado') throw new UnprocessableEntityException('Atendimento cancelado não recebe registro clínico');
     // Quem registra usa a própria lotação, ativa hoje
     await this.lotacoes.exigirAtiva(dados.autorLotacaoId, hojeIso(), usuario.profissionalId);
 

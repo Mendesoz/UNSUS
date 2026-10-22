@@ -1,7 +1,8 @@
-import { Body, Controller, Get, Inject, Param, Post } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Inject, Param, Post } from '@nestjs/common';
 import { esquemas, validar } from '../../infra/esquemas.js';
+import { Perfis } from '../../infra/perfis.js';
 import { AcessaPaciente, AuditoriaService } from '../auditoria/index.js';
-import { AtendimentoService, novoAtendimento } from './atendimento.service.js';
+import { AtendimentoService, cancelamento, finalizacao, novoAtendimento } from './atendimento.service.js';
 import { novoRegistro, RegistroService } from './registro.service.js';
 
 // Não há rota de alteração nem de exclusão de registro clínico: correção é registro novo
@@ -25,6 +26,21 @@ export class ClinicoController {
     const registros = await this.registros.doAtendimento(atend.id);
     await this.auditoria.registrar({ acao: 'ler', recurso: 'atendimento', pacienteId: atend.pacienteId });
     return { ...atend, registros };
+  }
+
+  @Perfis('medico', 'enfermeiro', 'gestor')
+  @Post('atendimentos/:id/finalizacao')
+  @HttpCode(200)
+  finalizar(@Param('id') id: string, @Body() corpo: unknown) {
+    return this.atendimentos.finalizar(validar(esquemas.uuid, id), validar(finalizacao, corpo ?? {}));
+  }
+
+  /** Só para atendimento iniciado por engano, sem registro clínico (D8). */
+  @Perfis('medico', 'enfermeiro', 'gestor')
+  @Post('atendimentos/:id/cancelamento')
+  @HttpCode(200)
+  cancelar(@Param('id') id: string, @Body() corpo: unknown) {
+    return this.atendimentos.cancelar(validar(esquemas.uuid, id), validar(cancelamento, corpo));
   }
 
   @Post('atendimentos/:id/registros')

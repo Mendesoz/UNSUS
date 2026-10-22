@@ -4,32 +4,7 @@
 // e atendimento cancelado também saem, com o estado de cada um.
 import { createHash } from 'node:crypto';
 import { jsonCanonico } from '@pep/dominio';
-
-/**
- * Identificadores e sistemas de código. Provisórios: os OIDs são os do
- * registro HL7 para CPF, CNS e CNES, e os CodeSystem seguem a nomenclatura
- * da RNDS. Conferir com os NamingSystem e CodeSystem vigentes da RNDS quando
- * os perfis entrarem.
- */
-export const SISTEMAS = {
-  cpf: 'urn:oid:2.16.840.1.113883.13.237',
-  cns: 'urn:oid:2.16.840.1.113883.13.236',
-  cnes: 'urn:oid:2.16.840.1.113883.13.36',
-  CBO: 'http://www.saude.gov.br/fhir/r4/CodeSystem/BRCBO',
-  CID10: 'http://www.saude.gov.br/fhir/r4/CodeSystem/BRCID10',
-  CIAP2: 'http://www.saude.gov.br/fhir/r4/CodeSystem/BRCIAP2',
-  SIGTAP: 'http://www.saude.gov.br/fhir/r4/CodeSystem/BRTabelaSUS',
-} as const;
-
-/** Extensões próprias. A base é provisória até o produto ter domínio definitivo. */
-const EXTENSAO = 'http://unsus.local/fhir/StructureDefinition/';
-export const EXTENSOES = {
-  procedencia: `${EXTENSAO}procedencia`,
-  fontePagamento: `${EXTENSAO}fonte-pagamento`,
-  registradoEm: `${EXTENSAO}registrado-em`,
-  hashSha256: `${EXTENSAO}hash-sha256`,
-  conteudoIntegro: `${EXTENSAO}conteudo-integro`,
-} as const;
+import { EXTENSOES, SISTEMAS, SISTEMAS_HL7 } from './canonicos.js';
 
 type Sistema = 'CID10' | 'CIAP2' | 'SIGTAP';
 
@@ -162,7 +137,7 @@ function paciente(p: Prontuario['paciente']): Recurso {
           contact: [
             {
               relationship: [
-                { coding: [{ system: 'http://terminology.hl7.org/CodeSystem/v3-RoleCode', code: 'MTH', display: 'mother' }] },
+                { coding: [{ system: SISTEMAS_HL7.papel, code: 'MTH', display: 'mother' }] },
               ],
               name: { text: p.nomeMae },
             },
@@ -236,7 +211,7 @@ export function montarBundle(dados: Prontuario, agora = new Date()): Recurso {
         { url: EXTENSOES.registradoEm, valueDateTime: instante(a.registradoEm) },
       ],
       status: STATUS_ENCONTRO[a.status] ?? 'unknown',
-      class: { system: 'http://terminology.hl7.org/CodeSystem/v3-ActCode', code: 'AMB', display: 'ambulatory' },
+      class: { system: SISTEMAS_HL7.classeEncontro, code: 'AMB', display: 'ambulatory' },
       type: [{ text: a.tipo }],
       subject: pacienteRef,
       participant: [{ individual: ref(a.lotacaoId) }],
@@ -306,7 +281,7 @@ export function montarBundle(dados: Prontuario, agora = new Date()): Recurso {
           category: [
             {
               coding: [
-                { system: 'http://terminology.hl7.org/CodeSystem/condition-category', code: 'encounter-diagnosis', display: 'Encounter Diagnosis' },
+                { system: SISTEMAS_HL7.categoriaCondicao, code: 'encounter-diagnosis', display: 'Encounter Diagnosis' },
               ],
             },
           ],

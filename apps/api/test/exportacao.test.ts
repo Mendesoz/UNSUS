@@ -36,6 +36,7 @@ let original: string;
 let correcao: string;
 let importado: string;
 let atendimentoFinalizado: string;
+let atendimentoCancelado: string;
 let bundle: Bundle;
 
 const id = (r: { body: unknown }) => (r.body as { id: string }).id;
@@ -100,9 +101,14 @@ beforeAll(async () => {
   correcao = id(r2);
 
   // Atendimento em andamento, sem registro
-  expect((await recepcao.post('/atendimentos', {
+  const novo = () => recepcao.post('/atendimentos', {
     pacienteId: paciente, lotacaoId: id(lot), tipo: 'retorno', fontePagamento: 'particular', inicio: new Date().toISOString(),
-  })).status).toBe(201);
+  });
+  expect((await novo()).status).toBe(201);
+
+  // Atendimento iniciado por engano e cancelado: sai, marcado como erro
+  atendimentoCancelado = id(await novo());
+  expect((await medico.post(`/atendimentos/${atendimentoCancelado}/cancelamento`, { motivo: 'Iniciado por engano' })).status).toBe(200);
 
   // Registro vindo de outro sistema (procedência), gravado como dono: ainda não há importador de registros
   const conteudoImportado = { texto: 'Evolução do sistema anterior' };
@@ -133,7 +139,7 @@ describe('conteúdo do prontuário exportado', () => {
         .map((t) => [t, recursos(t).length]),
     );
     expect(contagem).toEqual({
-      Patient: 1, Organization: 1, Practitioner: 1, PractitionerRole: 1, Encounter: 2, DocumentReference: 3, Condition: 2, Procedure: 1,
+      Patient: 1, Organization: 1, Practitioner: 1, PractitionerRole: 1, Encounter: 3, DocumentReference: 3, Condition: 2, Procedure: 1,
     });
     for (const e of bundle.entry) expect(e.fullUrl).toBe(`urn:uuid:${e.resource.id}`);
     // Toda referência aponta para um recurso do próprio Bundle
@@ -179,7 +185,8 @@ describe('conteúdo do prontuário exportado', () => {
     expect(encontro.status).toBe('finished');
     expect((encontro.extension as { valueCode?: string }[]).map((e) => e.valueCode)).toContain('sus');
     expect(Object.keys(encontro.period as object)).toEqual(['start', 'end']);
-    expect(recursos('Encounter').map((e) => e.status).sort()).toEqual(['finished', 'in-progress']);
+    expect(recursos('Encounter').map((e) => e.status).sort()).toEqual(['entered-in-error', 'finished', 'in-progress']);
+    expect(recurso('Encounter', atendimentoCancelado).status).toBe('entered-in-error');
     expect(recursos('PractitionerRole')[0]).toMatchObject({
       code: [{ coding: [expect.objectContaining({ code: '225125', display: 'Médico clínico' })] }],
     });

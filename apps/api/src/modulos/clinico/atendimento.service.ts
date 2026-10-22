@@ -1,5 +1,5 @@
-import { BadRequestException, Inject, Injectable, NotFoundException, UnprocessableEntityException } from '@nestjs/common';
-import { asc, desc, eq } from 'drizzle-orm';
+import { BadRequestException, ConflictException, Inject, Injectable, NotFoundException, UnprocessableEntityException } from '@nestjs/common';
+import { and, asc, desc, eq, ne, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { Contexto } from '../../infra/contexto.js';
 import { esquemas } from '../../infra/esquemas.js';
@@ -26,6 +26,16 @@ export const novoAtendimento = z
   })
   .refine((a) => !a.fim || Date.parse(a.fim) >= Date.parse(a.inicio), { message: 'O fim não pode ser antes do início', path: ['fim'] });
 
+export const finalizacao = z.strictObject({
+  /** Quando o atendimento terminou (ISO 8601 com fuso); sem ele, agora */
+  fim: z.iso.datetime({ offset: true }).optional(),
+});
+
+export const cancelamento = z.strictObject({
+  /** Por que o atendimento foi iniciado por engano (D8) */
+  motivo: esquemas.texto(500),
+});
+
 export const camposAtendimento = {
   id: atendimento.id,
   pacienteId: atendimento.pacienteId,
@@ -37,6 +47,8 @@ export const camposAtendimento = {
   fim: atendimento.fim,
   registradoEm: atendimento.registradoEm,
   registroTardio: atendimento.registroTardio,
+  canceladoEm: atendimento.canceladoEm,
+  motivoCancelamento: atendimento.motivoCancelamento,
 };
 
 @Injectable()
@@ -72,6 +84,46 @@ export class AtendimentoService {
       .returning(camposAtendimento);
     await this.auditoria.registrar({ acao: 'criar', recurso: 'atendimento', pacienteId: dados.pacienteId });
     return criado!;
+  }
+
+  /**
+   * Finaliza o atendimento em andamento. O fim pode ser informado (registro
+   * tardio), mas não antes do início nem no futuro.
+   */
+  async finalizar(id: string, dados: z.output<typeof finalizacao>) {
+    const atual = await this.exigir(id);
+    if (dados.fim) {
+      if (Date.parse(dados.fim) < Date.parse(atual.inicio)) throw new BadRequestException('O fim não pode ser antes do início');
+      if (Date.parse(dados.fim) > Date.now() + FUTURO_TOLERADO_MS) throw new BadRequestException('O fim não pode estar no futuro');
+    }
+    const [finalizado] = await this.contexto.atual.tx
+      .update(atendimento)
+      .set({ status: 'finalizado', fim: dados.fim ?? sql`now()` })
+      .where(and(eq(atendimento.id, id), eq(atendimento.status, 'em_andamento')))
+      .returning(camposAtendimento);
+    if (!finalizado) {
+      if (atual.status === 'cancelado') throw new UnprocessableEntityException('Atendimento cancelado não pode ser finalizado');
+      throw new ConflictException('Atendimento já finalizado');
+    }
+    await this.auditoria.registrar({ acao: 'alterar', recurso: 'atendimento', pacienteId: finalizado.pacienteId });
+    return finalizado;
+  }
+
+  /**
+   * Cancela atendimento iniciado por engano (D8): só sem registro clínico, com
+   * motivo, e não conta como produção. O banco recusa o cancelamento se houver
+   * registro, inclusive um gravado ao mesmo tempo.
+   */
+  async cancelar(id: string, dados: z.output<typeof cancelamento>) {
+    const atual = await this.exigir(id);
+    const [cancelado] = await this.contexto.atual.tx
+      .update(atendimento)
+      .set({ status: 'cancelado', canceladoEm: sql`now()`, motivoCancelamento: dados.motivo })
+      .where(and(eq(atendimento.id, id), ne(atendimento.status, 'cancelado')))
+      .returning(camposAtendimento);
+    if (!cancelado) throw new ConflictException('Atendimento já cancelado');
+    await this.auditoria.registrar({ acao: 'cancelar', recurso: 'atendimento', pacienteId: atual.pacienteId, motivo: dados.motivo });
+    return cancelado;
   }
 
   /** Atendimento do tenant, sem registrar acesso (quem chama registra). 404 se não existir. */

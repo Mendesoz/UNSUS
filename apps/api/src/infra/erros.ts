@@ -12,6 +12,9 @@ const MENSAGENS: Record<string, string> = {
   lotacao_estabelecimento_fk: 'Estabelecimento não encontrado',
   atendimento_paciente_fk: 'Paciente não encontrado',
   registro_clinico_substitui_uk: 'Este registro já foi corrigido; corrija o mais recente',
+  atendimento_cancelado_sem_registro: 'Atendimento com registro clínico não pode ser cancelado: finalize e corrija por adendo',
+  atendimento_cancelado_final: 'Atendimento cancelado não muda de status',
+  registro_clinico_atendimento_ativo: 'Atendimento cancelado não recebe registro clínico',
 };
 
 interface ErroPostgres {
@@ -31,9 +34,9 @@ export function erroPostgres(erro: unknown): ErroPostgres | null {
 }
 
 /**
- * Respostas de erro da API. Violação de unicidade vira 409 e referência a
- * registro inexistente (inclusive de outro tenant) vira 422, sem detalhes do
- * banco. Qualquer outro erro inesperado vira 500 e vai para o log do servidor.
+ * Respostas de erro da API. Violação de unicidade vira 409; referência a
+ * registro inexistente (inclusive de outro tenant) e regra do banco com
+ * mensagem própria (CHECK ou gatilho) viram 422, sem detalhes do banco. Qualquer outro erro inesperado vira 500 e vai para o log do servidor.
  */
 @Catch()
 export class FiltroDeErros implements ExceptionFilter {
@@ -53,6 +56,12 @@ export class FiltroDeErros implements ExceptionFilter {
       const status = pg.code === '23505' ? 409 : 422;
       const padrao = pg.code === '23505' ? 'Já existe um registro com estes dados' : 'Referência a registro inexistente';
       resposta.status(status).json({ statusCode: status, message: MENSAGENS[pg.constraint ?? ''] ?? padrao });
+      return;
+    }
+
+    // CHECK ou gatilho com regra de negócio conhecida; os outros caem no 500
+    if (pg?.code === '23514' && pg.constraint && MENSAGENS[pg.constraint]) {
+      resposta.status(422).json({ statusCode: 422, message: MENSAGENS[pg.constraint] });
       return;
     }
 
