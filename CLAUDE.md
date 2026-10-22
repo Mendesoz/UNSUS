@@ -6,6 +6,7 @@ Documentação completa: `docs/arquitetura.md`. O schema atual é a soma das mig
 Regras externas de backoffice (SIGTAP, CNES, TISS, NFS-e, receita de controlados, BNAFAR): `docs/regras-backoffice.md`. É referência para o modelo de dados; nada dele se implementa antes da fase indicada.
 Produção e indicadores (cofinanciamento da APS, C1 a C7, OCI, metas hospitalares, conferência de produção): `docs/producao-indicadores.md`. Na saúde pública é isso que mais conta; leia antes de modelar qualquer dado clínico ou de cadastro (regra 12).
 Decisões de produto e de modelo: `docs/decisoes.md`. Toda decisão nova entra lá.
+Estado do projeto (feito, em andamento, próximo, pendências): `docs/ESTADO.md`. Regras de branch, commit e PR: `CONTRIBUTING.md`.
 Guia para quem chega no projeto: `docs/ONBOARDING.md`. Mudou stack, comando, pasta, serviço ou módulo? Atualize o guia no mesmo PR.
 
 ## Fases
@@ -27,7 +28,7 @@ Guia para quem chega no projeto: `docs/ONBOARDING.md`. Mudou stack, comando, pas
   - `packages/*`: tipos e código compartilhados
 - PostgreSQL 16+ com Row-Level Security.
   - **O schema é dono das migrações SQL** em `db/migrations`, aplicadas por `db/migrate.sh`. Nenhuma ferramenta gera ou altera migração sozinha.
-  - ORM: Prisma ou Drizzle, ainda em aberto. Ele serve só para consultas e tipos, lidos do banco por introspecção. Proponha um, com justificativa, antes de instalar.
+  - ORM: Drizzle, decidido na Fase 0 (`docs/decisoes.md`). Ele serve só para consultas e tipos, lidos do banco por introspecção (`make db-tipos`).
 - Keycloak (OIDC, MFA obrigatório para profissionais)
 - Redis + BullMQ (filas)
 - Armazenamento compatível com S3 para anexos: escolher na Fase 1, quando houver anexos.
@@ -98,7 +99,9 @@ O que já roda sozinho, e não deve ser desligado nem contornado:
   - Antes de editar, bloqueiam mudanças em migração já commitada.
   - Depois de editar uma migração ou um teste, rodam `make db-test`. Se o hook devolver erro, corrija antes de seguir.
 - **Teste `db/tests/0000_estrutura.sql`:** falha se qualquer tabela ficar sem `tenant_id` (a não ser que tenha a marca `[global]`) ou sem RLS completa.
-- **Hook de pre-commit do git:** bloqueia `.env` e alteração de migração antiga.
+- **Hooks do git** (`.githooks`):
+  - o pre-commit bloqueia o `.env` e a alteração de migração antiga;
+  - o pre-push bloqueia o push direto na `main`, porque tudo entra por PR.
 - **CI no GitHub Actions:** banco, imutabilidade das migrações, varredura de segredos e, quando existir, lint, tipos e testes do código.
 - **Dependabot:** abre PRs semanais de atualização.
 - **`scripts/conferir-onboarding.sh`:** no `make check` e no CI, falha se o `docs/ONBOARDING.md` não citar todo comando do `make`, pasta versionada, serviço do compose e módulo da API.
@@ -110,4 +113,6 @@ Para criar tabela, use o comando `/nova-tabela`. Ele já inclui RLS, permissões
 - Antes de qualquer mudança grande, apresente um plano curto e espere aprovação.
 - Trabalhe em etapas pequenas, cada uma com testes passando.
 - Rode lint e testes antes de dizer que algo está pronto.
+- Ao fim de cada etapa concluída, atualize no mesmo PR o `docs/ESTADO.md` (feito, em andamento, próximo, pendências) e o `docs/decisoes.md` (decisões novas).
+- Branch, commit e PR seguem o `CONTRIBUTING.md`.
 - Quando uma regra acima conflitar com um pedido, avise antes de seguir.

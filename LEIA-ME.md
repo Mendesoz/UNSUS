@@ -37,6 +37,8 @@ Chegou agora no projeto? Comece pelo [`docs/ONBOARDING.md`](docs/ONBOARDING.md).
 | --- | --- |
 | `CLAUDE.md` | Regras do projeto, lidas pelo Claude Code em toda sessão |
 | `docs/arquitetura.md` | Documento de arquitetura (exportado do doc) |
+| `docs/ESTADO.md` | Estado do projeto: feito, em andamento, próximo e pendências |
+| `CONTRIBUTING.md` | Branch, commit, PR e o que exige aprovação |
 | `docs/decisoes.md` | Decisões de produto e de modelo, com data e motivo |
 | `docs/producao-indicadores.md` e `docs/regras-backoffice.md` | Referência de produção, indicadores e regras externas para as próximas fases |
 | `db/migrations/` | Schema do banco, em SQL, numerado e imutável |
@@ -47,5 +49,5 @@ Chegou agora no projeto? Comece pelo [`docs/ONBOARDING.md`](docs/ONBOARDING.md).
 | `apps/api/src/modulos/portabilidade/` | Exportação do prontuário em FHIR R4 (`GET /pacientes/:id/fhir`). Os testes validam o resultado com o validador oficial do HL7, que roda no container `fhir-validador` (porta 3500) |
 | `packages/` | Código compartilhado: `dominio` (CPF, CNS, JSON canônico) e `db` (acesso ao banco com `comTenant`) |
 | `.claude/` | Permissões, hooks e o comando `/nova-tabela` do Claude Code |
-| `.githooks/` | Barreiras do commit (segredos e migrações antigas) |
+| `.githooks/` | Barreiras do commit (segredos e migrações antigas) e do push (nada direto na `main`) |
 | `.github/` | CI e Dependabot |

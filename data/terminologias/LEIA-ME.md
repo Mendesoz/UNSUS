@@ -15,10 +15,12 @@ muda nada; uma versão mais antiga que a já carregada é recusada.
 | CBO | Ministério do Trabalho, [CBO → Downloads](https://www.gov.br/trabalho-e-emprego/pt-br/assuntos/cbo/servicos/downloads): arquivo **"CBO2002 - Ocupação - ARQUIVO CSV"** (`cbo2002-ocupacao.csv`) | `data/terminologias/cbo/` | 0 (lotação) |
 | CID-10 | DATASUS, CID-10 em CSV (`CID10CSV.zip`, em www2.datasus.gov.br/cid10). Extraia e use `CID-10-CATEGORIAS.CSV` e `CID-10-SUBCATEGORIAS.CSV` | `data/terminologias/cid10/` | 0 |
 | SIGTAP | DATASUS, SIGTAP → Tabela Unificada → download (`TabelaUnificada_AAAAMM_v….zip`, um por competência). Extraia numa pasta por competência | `data/terminologias/sigtap/AAAAMM/` | 0 (carga); uso no faturamento SUS na Fase 2 |
-| CIAP-2 | Não há um CSV oficial único. Monte um `CODIGO;DESCRICAO` a partir de uma fonte com licença de uso (a CIAP-2 é da WONCA; a tradução brasileira, da SBMFC) | `data/terminologias/ciap2/` | 2 |
+| CIAP-2 | Não há um CSV oficial único. Monte um `CODIGO;DESCRICAO` a partir de uma fonte com licença de uso (a CIAP-2 é da WONCA; a tradução brasileira, da SBMFC) | `data/terminologias/ciap2/` | 2. **Só depois de confirmada a licença (D20)** |
 
 O endereço da CBO foi conferido em 21/10/2026. Os do DATASUS não abriram nessa
 data (conexão recusada); confira no portal do DATASUS antes de baixar.
+
+Registre a origem e a data de cada arquivo baixado na D20 do `docs/decisoes.md`.
 
 ## Como carregar
 

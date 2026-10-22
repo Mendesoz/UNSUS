@@ -1,0 +1,10 @@
+#!/bin/sh
+# Tudo entra na main por PR. O GitHub gratuito não protege a branch em
+# repositório privado, então a barreira fica aqui, na máquina de cada um.
+while read -r ref_local sha_local ref_remota sha_remota; do
+  if [ "$ref_remota" = "refs/heads/main" ]; then
+    printf 'Bloqueado: push direto na main. Suba uma branch e abra um PR (CONTRIBUTING.md).\n' >&2
+    exit 1
+  fi
+done
+exit 0

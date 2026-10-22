@@ -22,6 +22,8 @@ A tese central é a **portabilidade**: o histórico do paciente entra inteiro qu
 | Arquivo | Por quê |
 | --- | --- |
 | `CLAUDE.md` | As **regras invioláveis** do projeto (isolamento por tenant, registro imutável, auditoria, procedência...). Valem para pessoas e para o Claude Code |
+| `docs/ESTADO.md` | Onde o projeto está hoje: o que está feito, o que está em andamento, o que vem depois e o que está pendente |
+| `CONTRIBUTING.md` | Branch, commit, PR e o que precisa de aprovação antes de implementar |
 | `docs/decisoes.md` | Todas as decisões de produto e de modelo, com data e motivo. Antes de "melhorar" algo estranho, procure aqui por que ele é assim |
 | `docs/arquitetura.md` | Visão do produto, módulos, fluxo do paciente e modelo de dados |
 | `docs/producao-indicadores.md` | O que faz a produção do SUS contar ou se perder (regra 12) |
@@ -168,7 +170,7 @@ Como os testes funcionam:
 | `docs/` | Arquitetura, decisões, produção e indicadores, backoffice e este guia | O porquê das coisas |
 | `scripts/` | `setup.sh` e `conferir-onboarding.sh` | Automação que não cabe no `Makefile` |
 | `.claude/` | Permissões, hooks e o comando `/nova-tabela` do Claude Code | O Claude Code segue as mesmas regras e é barrado pelos mesmos hooks |
-| `.githooks/` | Pre-commit: bloqueia o `.env`, a alteração de migração antiga e segredos | Barreiras para pessoas, com ou sem Claude |
+| `.githooks/` | Pre-commit: bloqueia o `.env`, a alteração de migração antiga e segredos. Pre-push: bloqueia o push direto na `main` | Barreiras para pessoas, com ou sem Claude |
 | `.github/` | CI (banco, migrações imutáveis, segredos, código) e Dependabot | O mesmo que o `make check`, a cada PR |
 
 ## Como trabalhar
@@ -178,6 +180,9 @@ Como os testes funcionam:
   - `make check` verde antes do PR;
   - PR com descrição;
   - squash merge depois do CI verde.
+
+  Os detalhes (nomes de branch, formato de commit, revisão e o que exige aprovação) estão no `CONTRIBUTING.md`.
+- **Fim de etapa:** atualize o `docs/ESTADO.md` no mesmo PR.
 - **Idioma:** o domínio, os comentários e as mensagens de commit são em **português**. Os identificadores ficam sem acento (`paciente`, `lotacao`, `registro_clinico`).
 - **Tabela nova:** passa pelo comando `/nova-tabela` do Claude Code, ou segue o mesmo roteiro à mão:
   - `tenant_id` e RLS forçada;
