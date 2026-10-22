@@ -405,6 +405,24 @@ Se o custo da tabela for alto no momento de implementar, entra primeiro o campo 
 - O registro clínico é imutável. Por isso, a forma de guardar a restrição será decidida nessa etapa: ela pode nascer com o registro ou ficar numa tabela à parte, com histórico.
 - O acesso negado pela restrição vai para o log de segurança.
 
+### D22 — Skill frontend-design no repositório, com origem registrada
+
+**Data:** 2026-10-22
+
+**Decisão:**
+- A skill `frontend-design` do Claude Code fica em `.claude/skills/frontend-design/`, junto com o `LICENSE.txt` original, que é Apache 2.0.
+- **Origem:** o repositório público [anthropics/skills](https://github.com/anthropics/skills), em `skills/frontend-design/`, branch `main`.
+- **Download:** feito em 2026-10-22, sem nenhuma alteração.
+- Quando a skill for atualizada, um download novo substitui os dois arquivos, e a data desta decisão é atualizada.
+
+**Por quê:**
+- A Apache 2.0 é compatível com a regra 11: é aberta, permite o uso e exige manter a licença junto.
+- A web começa na Fase 1 (D16), e a skill orienta as decisões visuais do Claude Code.
+
+**O que muda:**
+- Nada no produto.
+- A skill é orientação geral de design. Numa tela clínica, clareza, acessibilidade e densidade de informação ganham da originalidade visual.
+
 ## Decisões técnicas da Fase 0
 
 Tomadas em 2026-10-19, junto com o plano da Fase 0.
