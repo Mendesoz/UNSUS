@@ -41,7 +41,7 @@ values ('20000000-0000-0000-0000-00000000000b', 'b0000000-0000-0000-0000-0000000
 insert into atendimento (id, tenant_id, paciente_id, lotacao_id, tipo, fonte_pagamento, status, inicio)
 values ('30000000-0000-0000-0000-00000000000b', 'b0000000-0000-0000-0000-000000000002',
         '20000000-0000-0000-0000-00000000000b', '10000000-0000-0000-0000-00000000000b',
-        'consulta', 'particular', 'finalizado', now());
+        'consulta', 'particular', 'em_andamento', now());
 insert into registro_clinico (id, tenant_id, atendimento_id, autor_lotacao_id, tipo, conteudo, hash_sha256)
 values ('40000000-0000-0000-0000-00000000000b', 'b0000000-0000-0000-0000-000000000002',
         '30000000-0000-0000-0000-00000000000b', '10000000-0000-0000-0000-00000000000b',

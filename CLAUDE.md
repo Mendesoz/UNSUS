@@ -16,7 +16,7 @@ Decisões de produto e de modelo: `docs/decisoes.md`. Toda decisão nova entra l
 | 2 — Atenção Básica | CNES, CADSUS, CIAP-2, LEDI → SISAB, app do ACS, vacinação, RNDS, importador do PEC e-SUS | UBS piloto e lotes LEDI aceitos no SISAB |
 | 3 — Hospitalar | Internação, leitos, prescrição e checagem, SAE, AIH/BPA | — |
 
-**Fase atual: 0.** Não implemente nada de fases posteriores sem pedido explícito.
+**Fase atual: 1** (a Fase 0 terminou em 2026-10-22). Não implemente nada de fases posteriores sem pedido explícito.
 
 ## Stack
 

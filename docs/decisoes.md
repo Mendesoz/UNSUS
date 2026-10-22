@@ -210,6 +210,24 @@ Onde o CPF ou o CNS é exigido está na D7.
 
 **O que muda:** uma única etapa entrega `finalizar` e `cancelar`, com a migração de `cancelado_em` e `motivo_cancelamento`.
 
+**Implementado em 2026-10-22, migração `0005_atendimento_cancelamento.sql`:**
+- **Rotas** (perfis médico, enfermeiro e gestor):
+  - `POST /atendimentos/:id/finalizacao`;
+  - `POST /atendimentos/:id/cancelamento`.
+- **Finalizar:**
+  - vale para atendimento em andamento;
+  - o fim pode ser informado (registro tardio), mas não antes do início nem no futuro;
+  - não exige registro clínico; um atendimento finalizado sem registro é uma pendência do painel, na causa 2.
+  - Um atendimento finalizado continua recebendo registro, porque a correção é feita por adendo.
+- **Cancelar:**
+  - vale em qualquer status menos `cancelado`, desde que o atendimento não tenha registro clínico. Isso inclui o finalizado sem registro, que pode ter sido lançado com `fim` direto;
+  - grava `cancelar` no `log_acesso`, com o motivo;
+  - cancelado não muda mais de status.
+- **No banco:**
+  - um CHECK amarra cada status aos campos que ele exige;
+  - dois gatilhos garantem a D8;
+  - registro e cancelamento simultâneos se esperam pela trava da linha do atendimento (`FOR SHARE` na inserção do registro). Isso é testado com duas conexões.
+
 ### D12 — O registro clínico se liga ao atendimento ou à triagem
 
 **Data:** 2026-10-21. Resolve a pendência A7.

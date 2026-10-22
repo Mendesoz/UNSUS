@@ -15,7 +15,7 @@ values ('20000000-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-0000000
 insert into atendimento (id, tenant_id, paciente_id, lotacao_id, tipo, fonte_pagamento, status, inicio)
 values ('30000000-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-000000000001',
         '20000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000001',
-        'consulta', 'particular', 'finalizado', now());
+        'consulta', 'particular', 'em_andamento', now());
 
 set local role pep_app;
 select set_config('app.tenant_id', 'a0000000-0000-0000-0000-000000000001', true);

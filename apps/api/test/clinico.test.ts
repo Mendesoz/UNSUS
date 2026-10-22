@@ -271,3 +271,106 @@ describe('leitura e integridade', () => {
     expect((await recepcaoB.get(`/pacientes/${paciente}/atendimentos`)).status).toBe(404);
   });
 });
+
+describe('finalizar e cancelar (D8 e D11)', () => {
+  const soap = { s: 'Queixa sintética' };
+  const novoAtendimento = async () => id(await recepcao.post('/atendimentos', atendimento()));
+  const registrar = (atend: string) => medico.post(`/atendimentos/${atend}/registros`, { autorLotacaoId: lotacao, tipo: 'soap', conteudo: soap });
+
+  it('finaliza o atendimento em andamento: fim agora, ou o informado; uma vez só', async () => {
+    const a1 = await novoAtendimento();
+    const r = await medico.post(`/atendimentos/${a1}/finalizacao`, {});
+    expect(r.status).toBe(200);
+    expect(r.body).toMatchObject({ status: 'finalizado', canceladoEm: null });
+    expect((r.body as { fim: string | null }).fim).not.toBeNull();
+    expect((await medico.post(`/atendimentos/${a1}/finalizacao`, {})).status).toBe(409);
+    expect(await logs(paciente, 'atendimento')).toContain('alterar');
+
+    const inicio = diasAtras(1);
+    const a2 = id(await recepcao.post('/atendimentos', atendimento({ inicio })));
+    expect((await medico.post(`/atendimentos/${a2}/finalizacao`, { fim: diasAtras(2) })).status).toBe(400);
+    const fim = new Date(Date.parse(inicio) + 1_800_000).toISOString();
+    const ok = await medico.post(`/atendimentos/${a2}/finalizacao`, { fim });
+    expect(Date.parse((ok.body as { fim: string }).fim)).toBe(Date.parse(fim));
+  });
+
+  it('finalizado ainda recebe registro (correção por adendo)', async () => {
+    const a = await novoAtendimento();
+    await medico.post(`/atendimentos/${a}/finalizacao`, {});
+    expect((await registrar(a)).status).toBe(201);
+  });
+
+  it('cancela sem registro: exige motivo, grava "cancelar" com o motivo no log e não recebe mais nada', async () => {
+    const a = await novoAtendimento();
+    expect((await medico.post(`/atendimentos/${a}/cancelamento`, {})).status).toBe(400);
+    const r = await medico.post(`/atendimentos/${a}/cancelamento`, { motivo: 'Iniciado no paciente errado' });
+    expect(r.status).toBe(200);
+    expect(r.body).toMatchObject({ status: 'cancelado', motivoCancelamento: 'Iniciado no paciente errado' });
+    const log = await dono.query(`select motivo from log_acesso where paciente_id = $1 and acao = 'cancelar' order by id desc limit 1`, [paciente]);
+    expect(log.rows).toEqual([{ motivo: 'Iniciado no paciente errado' }]);
+
+    expect((await medico.post(`/atendimentos/${a}/cancelamento`, { motivo: 'de novo' })).status).toBe(409);
+    expect((await medico.post(`/atendimentos/${a}/finalizacao`, {})).status).toBe(422);
+    const registro = await registrar(a);
+    expect(registro.status).toBe(422);
+    expect(registro.body).toMatchObject({ message: 'Atendimento cancelado não recebe registro clínico' });
+  });
+
+  it('com registro clínico não cancela: 422, finalize e corrija por adendo', async () => {
+    const a = await novoAtendimento();
+    await registrar(a);
+    const r = await medico.post(`/atendimentos/${a}/cancelamento`, { motivo: 'engano' });
+    expect(r.status).toBe(422);
+    expect(r.body).toMatchObject({ message: 'Atendimento com registro clínico não pode ser cancelado: finalize e corrija por adendo' });
+  });
+
+  it('a recepção não finaliza nem cancela; outro tenant recebe 404', async () => {
+    const a = await novoAtendimento();
+    expect((await recepcao.post(`/atendimentos/${a}/finalizacao`, {})).status).toBe(403);
+    expect((await recepcao.post(`/atendimentos/${a}/cancelamento`, { motivo: 'x' })).status).toBe(403);
+    const gestorB = clienteDe(app, assinar, await criarUsuario(dono, tenantB, { perfil: 'gestor' }), tenantB);
+    expect((await gestorB.post(`/atendimentos/${a}/cancelamento`, { motivo: 'x' })).status).toBe(404);
+    expect((await gestorB.post(`/atendimentos/${a}/finalizacao`, {})).status).toBe(404);
+  });
+
+  // Registro e cancelamento ao mesmo tempo: um espera a trava do outro, e o
+  // segundo vê o resultado do primeiro. Testado direto no banco, com duas conexões.
+  async function emParalelo(primeiro: (c: pg.PoolClient) => Promise<unknown>, segundo: (c: pg.PoolClient) => Promise<unknown>) {
+    const [c1, c2] = [await dono.connect(), await dono.connect()];
+    try {
+      await c1.query('begin');
+      await primeiro(c1);
+      await c2.query('begin');
+      await c2.query(`set local lock_timeout = '300ms'`);
+      const bloqueado = await segundo(c2).then(() => null, (e: { code?: string }) => e.code);
+      await c2.query('rollback');
+      await c1.query('commit');
+      return bloqueado;
+    } finally {
+      c1.release();
+      c2.release();
+    }
+  }
+  const inserirRegistro = (atend: string) => (c: pg.PoolClient | pg.Pool) =>
+    c.query(
+      `insert into registro_clinico (tenant_id, atendimento_id, autor_lotacao_id, tipo, conteudo, hash_sha256)
+       values ($1, $2, $3, 'soap', '{"s":"x"}', $4)`,
+      [tenantA, atend, lotacao, sha256Canonico({ s: 'x' })],
+    );
+  const cancelarNoBanco = (atend: string) => (c: pg.PoolClient) =>
+    c.query(`update atendimento set status = 'cancelado', cancelado_em = now(), motivo_cancelamento = 'engano' where id = $1`, [atend]);
+
+  it('registro em andamento segura o cancelamento; depois dele, o cancelamento é recusado', async () => {
+    const a = await novoAtendimento();
+    expect(await emParalelo(inserirRegistro(a), cancelarNoBanco(a))).toBe('55P03'); // esperou a trava
+    expect((await medico.post(`/atendimentos/${a}/cancelamento`, { motivo: 'engano' })).status).toBe(422);
+  });
+
+  it('cancelamento em andamento segura o registro; depois dele, o registro é recusado', async () => {
+    const a = await novoAtendimento();
+    expect(await emParalelo(cancelarNoBanco(a), inserirRegistro(a))).toBe('55P03');
+    expect((await registrar(a)).status).toBe(422);
+    // Nem o dono do banco grava registro em atendimento cancelado
+    await expect(inserirRegistro(a)(dono)).rejects.toMatchObject({ code: '23514' });
+  });
+});

@@ -1,6 +1,6 @@
 // Gerado por "make db-tipos" a partir do banco. Não edite à mão.
 import { bytea } from '../tipos.js';
-import { pgTable, foreignKey, unique, pgPolicy, uuid, char, text, date, uniqueIndex, timestamp, check, boolean, integer, bigint, inet, jsonb, interval, index, primaryKey } from "drizzle-orm/pg-core"
+import { pgTable, foreignKey, unique, pgPolicy, uuid, char, text, date, uniqueIndex, timestamp, check, integer, bigint, inet, jsonb, boolean, interval, index, primaryKey } from "drizzle-orm/pg-core"
 import { sql } from "drizzle-orm"
 
 
@@ -133,41 +133,6 @@ export const paciente = pgTable("paciente", {
 	pgPolicy("isolamento_tenant", { as: "permissive", for: "all", to: ["public"], using: sql`(tenant_id = (current_setting('app.tenant_id'::text))::uuid)`, withCheck: sql`(tenant_id = (current_setting('app.tenant_id'::text))::uuid)`  }),
 ]);
 
-export const atendimento = pgTable("atendimento", {
-	id: uuid().defaultRandom().primaryKey().notNull(),
-	tenantId: uuid("tenant_id").notNull(),
-	pacienteId: uuid("paciente_id").notNull(),
-	lotacaoId: uuid("lotacao_id").notNull(),
-	tipo: text().notNull(),
-	fontePagamento: text("fonte_pagamento").notNull(),
-	status: text().notNull(),
-	inicio: timestamp({ withTimezone: true, mode: 'string' }).notNull(),
-	fim: timestamp({ withTimezone: true, mode: 'string' }),
-	registradoEm: timestamp("registrado_em", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
-	registroTardio: boolean("registro_tardio").generatedAlwaysAs(sql`((registrado_em - inicio) > '24:00:00'::interval)`),
-	exportadoLediEm: timestamp("exportado_ledi_em", { withTimezone: true, mode: 'string' }),
-}, (table) => [
-	foreignKey({
-			columns: [table.tenantId],
-			foreignColumns: [tenant.id],
-			name: "atendimento_tenant_id_fkey"
-		}),
-	foreignKey({
-			columns: [table.tenantId, table.pacienteId],
-			foreignColumns: [paciente.id, paciente.tenantId],
-			name: "atendimento_paciente_fk"
-		}),
-	foreignKey({
-			columns: [table.tenantId, table.lotacaoId],
-			foreignColumns: [lotacao.id, lotacao.tenantId],
-			name: "atendimento_lotacao_fk"
-		}),
-	unique("atendimento_tenant_id_uk").on(table.id, table.tenantId),
-	pgPolicy("isolamento_tenant", { as: "permissive", for: "all", to: ["public"], using: sql`(tenant_id = (current_setting('app.tenant_id'::text))::uuid)`, withCheck: sql`(tenant_id = (current_setting('app.tenant_id'::text))::uuid)`  }),
-	check("atendimento_fonte_pagamento_check", sql`fonte_pagamento = ANY (ARRAY['sus'::text, 'convenio'::text, 'particular'::text])`),
-	check("atendimento_status_check", sql`status = ANY (ARRAY['em_andamento'::text, 'finalizado'::text, 'cancelado'::text])`),
-]);
-
 export const assinatura = pgTable("assinatura", {
 	id: uuid().defaultRandom().primaryKey().notNull(),
 	tenantId: uuid("tenant_id").notNull(),
@@ -268,6 +233,50 @@ export const registroClinico = pgTable("registro_clinico", {
 		}),
 	unique("registro_clinico_tenant_id_uk").on(table.id, table.tenantId),
 	pgPolicy("isolamento_tenant", { as: "permissive", for: "all", to: ["public"], using: sql`(tenant_id = (current_setting('app.tenant_id'::text))::uuid)`, withCheck: sql`(tenant_id = (current_setting('app.tenant_id'::text))::uuid)`  }),
+]);
+
+export const atendimento = pgTable("atendimento", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	tenantId: uuid("tenant_id").notNull(),
+	pacienteId: uuid("paciente_id").notNull(),
+	lotacaoId: uuid("lotacao_id").notNull(),
+	tipo: text().notNull(),
+	fontePagamento: text("fonte_pagamento").notNull(),
+	status: text().notNull(),
+	inicio: timestamp({ withTimezone: true, mode: 'string' }).notNull(),
+	fim: timestamp({ withTimezone: true, mode: 'string' }),
+	registradoEm: timestamp("registrado_em", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	registroTardio: boolean("registro_tardio").generatedAlwaysAs(sql`((registrado_em - inicio) > '24:00:00'::interval)`),
+	exportadoLediEm: timestamp("exportado_ledi_em", { withTimezone: true, mode: 'string' }),
+	canceladoEm: timestamp("cancelado_em", { withTimezone: true, mode: 'string' }),
+	motivoCancelamento: text("motivo_cancelamento"),
+}, (table) => [
+	foreignKey({
+			columns: [table.tenantId],
+			foreignColumns: [tenant.id],
+			name: "atendimento_tenant_id_fkey"
+		}),
+	foreignKey({
+			columns: [table.tenantId, table.pacienteId],
+			foreignColumns: [paciente.id, paciente.tenantId],
+			name: "atendimento_paciente_fk"
+		}),
+	foreignKey({
+			columns: [table.tenantId, table.lotacaoId],
+			foreignColumns: [lotacao.id, lotacao.tenantId],
+			name: "atendimento_lotacao_fk"
+		}),
+	unique("atendimento_tenant_id_uk").on(table.id, table.tenantId),
+	pgPolicy("isolamento_tenant", { as: "permissive", for: "all", to: ["public"], using: sql`(tenant_id = (current_setting('app.tenant_id'::text))::uuid)`, withCheck: sql`(tenant_id = (current_setting('app.tenant_id'::text))::uuid)`  }),
+	check("atendimento_fonte_pagamento_check", sql`fonte_pagamento = ANY (ARRAY['sus'::text, 'convenio'::text, 'particular'::text])`),
+	check("atendimento_status_check", sql`status = ANY (ARRAY['em_andamento'::text, 'finalizado'::text, 'cancelado'::text])`),
+	check("atendimento_status_campos_ck", sql`CHECK (
+CASE status
+    WHEN 'em_andamento'::text THEN ((fim IS NULL) AND (cancelado_em IS NULL))
+    WHEN 'finalizado'::text THEN ((fim IS NOT NULL) AND (cancelado_em IS NULL))
+    WHEN 'cancelado'::text THEN ((cancelado_em IS NOT NULL) AND (motivo_cancelamento IS NOT NULL))
+    ELSE NULL::boolean
+END)`),
 ]);
 
 export const usuario = pgTable("usuario", {
