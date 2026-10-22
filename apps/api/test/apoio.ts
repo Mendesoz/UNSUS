@@ -121,7 +121,7 @@ export async function limparTenants(dono: pg.Pool, tenants: string[]): Promise<v
       await cliente.query(`delete from ${tabela} where tenant_id = any($1)`, [tenants]);
     }
   });
-  for (const tabela of ['log_acesso', 'paciente', 'usuario', 'lotacao', 'profissional', 'estabelecimento']) {
+  for (const tabela of ['log_acesso', 'paciente_cns', 'paciente', 'usuario', 'lotacao', 'profissional', 'estabelecimento']) {
     await dono.query(`delete from ${tabela} where tenant_id = any($1)`, [tenants]);
   }
   await dono.query('delete from tenant where id = any($1)', [tenants]);
@@ -139,7 +139,7 @@ export function clienteDe(
   usuario: { sub: string },
   tenant: string,
 ) {
-  const enviar = async (metodo: 'get' | 'post', caminho: string, corpo?: unknown): Promise<Resposta> => {
+  const enviar = async (metodo: 'get' | 'post' | 'put', caminho: string, corpo?: unknown): Promise<Resposta> => {
     let r = http(app)[metodo](caminho)
       .set('authorization', `Bearer ${await assinar({ sub: usuario.sub })}`)
       .set('x-tenant-id', tenant);
@@ -150,6 +150,7 @@ export function clienteDe(
   return {
     get: (caminho: string) => enviar('get', caminho),
     post: (caminho: string, corpo: unknown) => enviar('post', caminho, corpo),
+    put: (caminho: string, corpo?: unknown) => enviar('put', caminho, corpo),
   };
 }
 

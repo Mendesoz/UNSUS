@@ -1,0 +1,244 @@
+# Decisões
+
+Registro das decisões de produto e de modelo. Toda decisão nova entra aqui, com data, o que foi decidido, por quê e o que muda no sistema. Uma decisão revista não é apagada: a nova entrada diz qual ela substitui.
+
+Para o contexto de cada uma, veja `docs/arquitetura.md` (fluxo do paciente, módulos, modelo de dados) e `docs/regras-backoffice.md` (regras externas).
+
+## Decisões de produto
+
+### D1 — O atendimento só conta a partir do Iniciar
+
+**Data:** 2026-10-21
+
+**Decisão:** o atendimento nasce quando o profissional clica em Iniciar. Agendamento, chegada e passagem pela fila não são produção.
+
+**Por quê:** falta e desistência nunca podem virar faturamento nem envio ao SISAB.
+
+**O que muda:**
+- `POST /atendimentos` é o Iniciar.
+- Falta e desistência ficam na passagem do paciente pela unidade (Fase 1), não no atendimento.
+- O atendimento lançado por registro tardio ou importado não tem passagem. Por isso, o vínculo com a passagem é opcional.
+
+### D2 — Fluxo do paciente: Chegada → Fila → Triagem → Atendimento
+
+**Data:** 2026-10-21
+
+**Decisão:** toda entrada na unidade segue o mesmo caminho: chegada, fila, triagem, atendimento e desfecho. Entre os serviços, só mudam a porta de entrada e a ordem da fila:
+- **Especialidades:** a fila segue a hora agendada.
+- **APS:**
+  - os agendados seguem a hora marcada;
+  - a demanda espontânea segue a ordem de chegada e a prioridade do acolhimento.
+- **PS:** a fila segue a classificação de risco.
+- **Internação:** segue o leito e a prescrição.
+
+**Por quê:** um caminho só serve à clínica, à UBS e ao hospital.
+
+**O que muda:** o modelo ganha a passagem (da chegada ao desfecho), os itens de fila por etapa (destino, ordem e risco) e a triagem.
+- **Fase 1:** só o recorte da clínica (porta agendada, triagem opcional e fila por hora).
+- **Fases 2 e 3:** o restante.
+
+### D3 — Triagem obrigatória por padrão, configurável
+
+**Data:** 2026-10-21
+
+**Decisão:** a triagem é obrigatória por padrão. O município ou a unidade pode desligá-la por setor ou por tipo de atendimento.
+
+O que varia por estado, município ou unidade fica em configuração por setor, com vigência, e não no código:
+- o nome das etapas (acolhimento, escuta inicial ou triagem);
+- o protocolo de classificação de risco (o do Ministério, um estadual, um da instituição ou o Manchester, este só com licença da instituição);
+- a regulação (SISREG ou o sistema do estado).
+
+**Por quê:** cada local tem nomenclatura e protocolos próprios, e eles mudam com o tempo.
+
+**O que muda:** surgem tabelas de configuração por setor, com vigência, a partir da Fase 1. Hoje o sistema não tem a entidade "setor".
+
+### D4 — Obrigatoriedade de campos em três níveis
+
+**Data:** 2026-10-21
+
+**Decisão:**
+
+| Nível | Pode mudar? | Exemplos |
+| --- | --- | --- |
+| Exigido por lei ou regra externa | Não, travado | Identificação do paciente, do profissional e do CBO, data e assinatura; CNS ou CPF quando fatura SUS; CID quando o SIGTAP exige |
+| Obrigatório por padrão | O gestor pode desligar | Sinais vitais e queixa principal na triagem |
+| Opcional | O gestor pode tornar obrigatório | Telefone de contato, e-mail, peso fora da triagem |
+
+A lista do que é travado também é dado com vigência, porque as regras externas mudam.
+
+**Por quê:** o gestor ajusta o sistema ao seu serviço sem conseguir desligar o que a lei exige.
+
+**O que muda:** surge uma tabela de configuração por campo e uma de regras travadas, as duas com vigência (Fase 1).
+
+### D5 — CPF como identificador principal do paciente
+
+**Data:** 2026-10-21
+
+**Decisão:**
+- O CPF é o identificador principal do paciente, conforme a orientação do CADSUS de 2025.
+- O CNS sai de `paciente` e vai para a tabela `paciente_cns`:
+  - um paciente pode ter vários CNS, e um deles fica marcado como principal;
+  - um CNS pertence a um único paciente no tenant.
+- A busca aceita o CPF ou qualquer CNS do paciente.
+
+**Por quê:** é o que o CADSUS orienta e evita perder os CNS duplicados que o paciente acumulou.
+
+**O que muda:** implementado na migração `0004_paciente_cns.sql`.
+- **Cópia e remoção:** os CNS que já existiam foram copiados como principais, e a coluna `paciente.cns` saiu.
+- **Unicidade:** um CNS ativo pertence a um único paciente no tenant, e cada paciente tem no máximo um principal.
+- **Sem apagar:** a aplicação não apaga um CNS nem troca o número dele. O CNS errado é desativado, com motivo, e o número fica livre para o paciente certo.
+- **API:**
+  - o cadastro e a importação recebem `cns` como lista, e o primeiro número é o principal;
+  - `POST /pacientes/:id/cns` acrescenta um CNS;
+  - `PUT /pacientes/:id/cns/:numero/principal` troca o principal;
+  - `POST /pacientes/:id/cns/:numero/desativacao` desativa um CNS;
+  - a busca acha o paciente pelo CPF ou por qualquer CNS ativo.
+
+Onde o CPF ou o CNS é exigido está na D7.
+
+### D6 — Permissões granulares por perfil, com extras por usuário
+
+**Data:** 2026-10-21
+
+**Decisão:**
+- O acesso é controlado por permissões granulares, e não só pelo perfil.
+- Cada perfil (médico, enfermeiro, ACS, recepção, gestor) traz um conjunto padrão de permissões.
+- Um usuário pode receber permissões extras, além das do seu perfil.
+
+**Por quê:** o perfil sozinho não cobre casos reais, como um enfermeiro que também faz a recepção ou um gestor que atende.
+
+**O que muda:** hoje a API libera cada rota por perfil fixo (`@Perfis`). Com a mudança:
+- as rotas passam a exigir uma permissão;
+- surgem tabelas de permissão por perfil e de extras por usuário.
+
+A fase em que isso entra ainda está em aberto (A4).
+
+### D7 — A exigência de CPF ou CNS é regra por destino, com vigência
+
+**Data:** 2026-10-21. Resolve a pendência A2.
+
+**Decisão:**
+- A exigência de CPF ou CNS é uma regra com vigência, definida por destino (LEDI, BPA-I, APAC, AIH, RNDS).
+- As regras são carregadas como dado, e não escritas no código.
+- O sistema guarda sempre o CPF e todos os CNS do paciente, seja qual for a regra vigente.
+
+**Por quê:** o Ministério da Saúde está migrando do CNS para o CPF, e cada sistema muda em um ritmo. Uma regra no código ficaria desatualizada a cada mudança.
+
+**O que muda:**
+- **Cadastro:** não exige documento. Ele aceita, por exemplo, um recém-nascido, um estrangeiro ou um paciente importado. Também não depende do destino.
+- **Envio:** a regra é conferida quando o atendimento é preparado para um destino. Um envio que não cumpre a regra fica pendente, com o motivo, na tela de pendências do outbox.
+- **Fase 0:** o `paciente_cns` não traz nenhuma exigência de documento. A tabela de regras por destino entra com o primeiro destino, que é a RNDS (preparação na Fase 1) ou o LEDI (Fase 2).
+- **Quando cada regra vale:** a data que define a regra vigente (a do atendimento ou a da competência do envio) ainda está em aberto (A5).
+
+### D8 — Atendimento cancelado é atendimento iniciado por engano
+
+**Data:** 2026-10-21. Resolve a pendência A3.
+
+**Decisão:**
+- O status `cancelado` quer dizer que o atendimento foi iniciado por engano.
+- O cancelamento:
+  - só é permitido quando o atendimento não tem nenhum `registro_clinico` vinculado;
+  - exige motivo;
+  - vai para o `log_acesso`;
+  - não conta como produção.
+- Um atendimento com registro clínico não pode ser cancelado. Ele é finalizado, e o conteúdo é corrigido por adendo.
+- O cancelamento de consulta pertence ao agendamento (Fase 1), e não ao atendimento.
+
+**Por quê:** um registro clínico nunca pode sumir por trás de um cancelamento (regra 2). O cancelamento só desfaz um clique no Iniciar, e nada clínico chegou a ser escrito.
+
+**O que muda:**
+- **Banco:** o atendimento ganha `cancelado_em` e `motivo_cancelamento`, numa nova migração. O banco também passa a impedir:
+  - cancelar um atendimento que tenha registro;
+  - gravar um registro num atendimento cancelado.
+
+  Os dois bloqueios travam a linha do atendimento, para que um registro e um cancelamento simultâneos não passem juntos.
+- **API:**
+  - uma rota de cancelamento, que exige motivo e grava `cancelar` no `log_acesso`;
+  - o registro tardio e a criação de registros recusam atendimento cancelado.
+- **Produção:** o LEDI, o BPA, a AIH e a RNDS ignoram atendimentos cancelados.
+- **Exportação FHIR:** o atendimento cancelado sai como `Encounter.status = entered-in-error`, porque nada é descartado da portabilidade.
+- **Fase:** entra junto com a finalização do atendimento (D11).
+
+### D9 — Triagem (escuta inicial) tem tabela própria e não é atendimento
+
+**Data:** 2026-10-21. Resolve a pendência A1.
+
+**Decisão:**
+- A triagem, ou escuta inicial, tem tabela própria e não é um atendimento.
+- No SUS, ela é um procedimento:
+  - o código SIGTAP é 03.01.04.007-9;
+  - no LEDI, vai na Ficha de Procedimentos com `statusEscutaInicialOrientacao = true`, e nunca na lista de procedimentos.
+- O conteúdo da triagem é registro clínico imutável e aparece no prontuário.
+- A triagem gera produção como procedimento (a escuta inicial e as aferições).
+- A triagem pode mudar o destino do paciente na fila.
+
+**Por quê:** é assim que o SUS trata a escuta inicial. Ela não é consulta, é procedimento, e entra numa ficha diferente da do atendimento.
+
+**O que muda:**
+- Surge a tabela `triagem`, ligada à passagem, com lotação de quem fez, início e desfecho, além do destino na fila.
+- O conteúdo da triagem (queixa, sinais vitais, classificação de risco) vai para o registro clínico imutável, com hash. Hoje o `registro_clinico` exige `atendimento_id`, então uma migração vai precisar ligar o registro à triagem. A ligação está na D12.
+- A produção é gerada pela triagem, e não por um atendimento:
+  - a escuta inicial sai pelo indicador do LEDI, e não como item de procedimento;
+  - as aferições saem como procedimentos.
+- O registro tardio, a auditoria e a exportação FHIR passam a valer também para a triagem.
+- Entra na Fase 1 como opcional na clínica (D2) e completa na Fase 2.
+- O código SIGTAP e o campo do LEDI serão conferidos na tabela e no layout vigentes quando forem implementados.
+
+### D10 — A regra de documento por destino vale pela competência de realização
+
+**Data:** 2026-10-21. Resolve a pendência A5.
+
+**Decisão:** a regra de CPF ou CNS por destino (D7) vale pela competência de realização, ou seja, pela data do atendimento, e não pela data do envio.
+
+**Por quê:** segue o mesmo critério das terminologias, que são conferidas pela data do fato. Um atendimento lançado por registro tardio ou reenviado depois de uma falha segue a regra do dia em que aconteceu.
+
+**O que muda:**
+- A tabela de regras por destino tem vigência por data.
+- A conferência usa a data de realização do atendimento ou da triagem.
+- Isso precisa ser conferido em cada manual (LEDI, SIA, SIH, RNDS) quando o destino for implementado. Se algum manual disser outra coisa, ganha uma decisão própria.
+
+### D11 — O cancelamento entra junto com a finalização do atendimento
+
+**Data:** 2026-10-21. Resolve a pendência A6.
+
+**Decisão:** o cancelamento de atendimento iniciado por engano (D8) é implementado junto com a finalização do atendimento.
+
+**Por quê:** os dois mudam o status do atendimento e dependem da mesma trava, a que impede um registro de entrar ao mesmo tempo.
+
+**O que muda:** uma única etapa entrega `finalizar` e `cancelar`, com a migração de `cancelado_em` e `motivo_cancelamento`.
+
+### D12 — O registro clínico se liga ao atendimento ou à triagem
+
+**Data:** 2026-10-21. Resolve a pendência A7.
+
+**Decisão:** o `registro_clinico` ganha um `triagem_id` opcional, e um CHECK garante que cada registro pertence a exatamente um dos dois, o atendimento ou a triagem. O gatilho de imutabilidade, o hash, os códigos, a correção por `substitui_id` e a auditoria continuam valendo do mesmo jeito.
+
+**Por quê:** uma tabela só de registro clínico mantém um único lugar para a imutabilidade e a integridade, sem duplicar gatilho nem hash.
+
+**O que muda:**
+- A migração que cria a tabela `triagem` (Fase 1):
+  - torna o `atendimento_id` opcional;
+  - acrescenta o `triagem_id`, com chave estrangeira composta por tenant;
+  - acrescenta o CHECK `num_nonnulls(atendimento_id, triagem_id) = 1`.
+- A correção precisa ficar na mesma triagem ou no mesmo atendimento do registro original.
+
+## Decisões técnicas da Fase 0
+
+Tomadas em 2026-10-19, junto com o plano da Fase 0.
+
+- **ORM:**
+  - é o Drizzle, usado só por introspecção (`make db-tipos`);
+  - as migrações continuam em SQL, em `db/migrations`.
+- **FHIR:**
+  - a exportação é validada contra o FHIR R4 base, pelo validador oficial do HL7 rodando em Docker;
+  - os perfis da RNDS e do BR Core entram junto com a integração com a RNDS.
+- **Web:** a web mínima (login e "quem sou eu") fica para o começo da Fase 1. Na Fase 0, a parte clínica é só API.
+- **Dados de teste:** CPF e CNS saem de um gerador com dígitos verificadores válidos. Para uma demonstração, o banco é recriado do zero.
+
+## Em aberto
+
+| # | Pergunta | Proposta atual | Até quando |
+| --- | --- | --- | --- |
+| A4 | Em que fase entram as permissões granulares (D6)? | Começo da Fase 1, junto com a web | Antes da Fase 1 |
+
+Resolvidas em 2026-10-21: A1 virou D9, A2 virou D7, A3 virou D8, A5 virou D10, A6 virou D11 e A7 virou D12.

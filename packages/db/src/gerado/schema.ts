@@ -1,6 +1,6 @@
 // Gerado por "make db-tipos" a partir do banco. Não edite à mão.
 import { bytea } from '../tipos.js';
-import { pgTable, foreignKey, unique, pgPolicy, uuid, char, text, date, uniqueIndex, timestamp, check, boolean, integer, bigint, inet, jsonb, interval, primaryKey } from "drizzle-orm/pg-core"
+import { pgTable, foreignKey, unique, pgPolicy, uuid, char, text, date, uniqueIndex, timestamp, check, boolean, integer, bigint, inet, jsonb, interval, index, primaryKey } from "drizzle-orm/pg-core"
 import { sql } from "drizzle-orm"
 
 
@@ -104,7 +104,6 @@ export const paciente = pgTable("paciente", {
 	dataNascimento: date("data_nascimento").notNull(),
 	sexo: char({ length: 1 }).notNull(),
 	cpf: char({ length: 11 }),
-	cns: char({ length: 15 }),
 	nomeMae: text("nome_mae"),
 	equipeReferenciaId: uuid("equipe_referencia_id"),
 	unificadoEm: uuid("unificado_em"),
@@ -113,8 +112,7 @@ export const paciente = pgTable("paciente", {
 	importadoEm: timestamp("importado_em", { withTimezone: true, mode: 'string' }),
 	criadoEm: timestamp("criado_em", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 }, (table) => [
-	uniqueIndex("paciente_cns_uk").using("btree", table.tenantId.asc().nullsLast().op("bpchar_ops"), table.cns.asc().nullsLast().op("bpchar_ops")).where(sql`(cns IS NOT NULL)`),
-	uniqueIndex("paciente_cpf_uk").using("btree", table.tenantId.asc().nullsLast().op("bpchar_ops"), table.cpf.asc().nullsLast().op("uuid_ops")).where(sql`(cpf IS NOT NULL)`),
+	uniqueIndex("paciente_cpf_uk").using("btree", table.tenantId.asc().nullsLast().op("bpchar_ops"), table.cpf.asc().nullsLast().op("bpchar_ops")).where(sql`(cpf IS NOT NULL)`),
 	uniqueIndex("paciente_origem_uk").using("btree", table.tenantId.asc().nullsLast().op("uuid_ops"), table.origemSistema.asc().nullsLast().op("uuid_ops"), table.origemId.asc().nullsLast().op("text_ops")).where(sql`(origem_sistema IS NOT NULL)`),
 	foreignKey({
 			columns: [table.tenantId],
@@ -308,6 +306,36 @@ export const tenant = pgTable("tenant", {
 }, (table) => [
 	pgPolicy("isolamento_tenant", { as: "permissive", for: "all", to: ["public"], using: sql`(id = (current_setting('app.tenant_id'::text))::uuid)` }),
 	check("tenant_tipo_check", sql`tipo = ANY (ARRAY['municipio'::text, 'clinica'::text, 'hospital'::text])`),
+]);
+
+export const pacienteCns = pgTable("paciente_cns", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	tenantId: uuid("tenant_id").notNull(),
+	pacienteId: uuid("paciente_id").notNull(),
+	cns: char({ length: 15 }).notNull(),
+	principal: boolean().default(false).notNull(),
+	origemSistema: text("origem_sistema"),
+	importadoEm: timestamp("importado_em", { withTimezone: true, mode: 'string' }),
+	desativadoEm: timestamp("desativado_em", { withTimezone: true, mode: 'string' }),
+	motivoDesativacao: text("motivo_desativacao"),
+	criadoEm: timestamp("criado_em", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	uniqueIndex("paciente_cns_numero_uk").using("btree", table.tenantId.asc().nullsLast().op("bpchar_ops"), table.cns.asc().nullsLast().op("bpchar_ops")).where(sql`(desativado_em IS NULL)`),
+	index("paciente_cns_paciente_ix").using("btree", table.tenantId.asc().nullsLast().op("uuid_ops"), table.pacienteId.asc().nullsLast().op("uuid_ops")),
+	uniqueIndex("paciente_cns_principal_uk").using("btree", table.tenantId.asc().nullsLast().op("uuid_ops"), table.pacienteId.asc().nullsLast().op("uuid_ops")).where(sql`principal`),
+	foreignKey({
+			columns: [table.tenantId],
+			foreignColumns: [tenant.id],
+			name: "paciente_cns_tenant_id_fkey"
+		}),
+	foreignKey({
+			columns: [table.tenantId, table.pacienteId],
+			foreignColumns: [paciente.id, paciente.tenantId],
+			name: "paciente_cns_tenant_id_paciente_id_fkey"
+		}),
+	pgPolicy("isolamento_tenant", { as: "permissive", for: "all", to: ["public"], using: sql`(tenant_id = (current_setting('app.tenant_id'::text))::uuid)`, withCheck: sql`(tenant_id = (current_setting('app.tenant_id'::text))::uuid)`  }),
+	check("paciente_cns_check", sql`(desativado_em IS NULL) OR (motivo_desativacao IS NOT NULL)`),
+	check("paciente_cns_check1", sql`(desativado_em IS NULL) OR (NOT principal)`),
 ]);
 
 export const registroCodigo = pgTable("registro_codigo", {
