@@ -4,3 +4,6 @@
 *.sh text eol=lf
 *.sql text eol=lf
 .githooks/* text eol=lf
+
+# Arquivos de teste das terminologias: bytes exatos do formato oficial (Latin-1, CRLF)
+packages/terminologias/test/arquivos/** -text
