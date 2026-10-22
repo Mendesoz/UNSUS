@@ -60,5 +60,25 @@ services:
     environment:
       REDIS_PASSWORD: ${REDIS_PASSWORD}
 
+  fhir-validador:
+    # Validador oficial do HL7 (validator-wrapper), usado pelos testes da
+    # exportação FHIR. Na primeira validação ele baixa o pacote do FHIR R4
+    # (packages.fhir.org); o volume guarda o pacote para as próximas. Ele
+    # carrega o R5 e o R4 na memória: com menos de 3 GB, cai por falta de heap.
+    image: markiantorno/validator-wrapper:1.0.84
+    restart: unless-stopped
+    environment:
+      JAVA_TOOL_OPTIONS: "-Xmx3g"
+    ports:
+      - "127.0.0.1:3500:3500"
+    volumes:
+      - pacotes_fhir:/home/ktor/.fhir
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://localhost:3500/ || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 40
+
 volumes:
   dados_db:
+  pacotes_fhir:

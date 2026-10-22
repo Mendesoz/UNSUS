@@ -11,6 +11,6 @@ import { UsuarioService } from './usuario.service.js';
   imports: [TerminologiaModule],
   controllers: [EuController, EstabelecimentoController, ProfissionalController, LotacaoController],
   providers: [UsuarioService, EstabelecimentoService, ProfissionalService, LotacaoService, TenantService],
-  exports: [UsuarioService, LotacaoService, TenantService],
+  exports: [UsuarioService, LotacaoService, TenantService, ProfissionalService, EstabelecimentoService],
 })
 export class NucleoModule {}

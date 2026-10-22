@@ -35,11 +35,14 @@ Rode `make` para ver todos os comandos.
 | --- | --- |
 | `CLAUDE.md` | Regras do projeto, lidas pelo Claude Code em toda sessão |
 | `docs/arquitetura.md` | Documento de arquitetura (exportado do doc) |
+| `docs/decisoes.md` | Decisões de produto e de modelo, com data e motivo |
+| `docs/producao-indicadores.md` e `docs/regras-backoffice.md` | Referência de produção, indicadores e regras externas para as próximas fases |
 | `db/migrations/` | Schema do banco, em SQL, numerado e imutável |
 | `db/tests/` | Testes do banco: estrutura, isolamento, imutabilidade |
 | `db/seed/` | Dados sintéticos de desenvolvimento |
 | `keycloak/` | Realm `pep` (login com senha + OTP obrigatório) e os testes dele. Mudou o realm? Recrie o container: `docker compose up -d --force-recreate keycloak` |
 | `apps/api/` | API em NestJS: login pelo Keycloak (com OTP), tenant pelo cabeçalho `X-Tenant-Id`, uma transação por requisição. Suba com `make api` |
+| `apps/api/src/modulos/portabilidade/` | Exportação do prontuário em FHIR R4 (`GET /pacientes/:id/fhir`). Os testes validam o resultado com o validador oficial do HL7, que roda no container `fhir-validador` (porta 3500) |
 | `packages/` | Código compartilhado: `dominio` (CPF, CNS, JSON canônico) e `db` (acesso ao banco com `comTenant`) |
 | `.claude/` | Permissões, hooks e o comando `/nova-tabela` do Claude Code |
 | `.githooks/` | Barreiras do commit (segredos e migrações antigas) |

@@ -17,7 +17,7 @@ setup: ## Primeira vez: cria o .env, liga os hooks do git e baixa as imagens
 	@sh scripts/setup.sh
 
 dev: up db-migrate db-seed ## Sobe tudo, aplica migrações e carrega dados sintéticos
-	@echo "  ambiente pronto: Postgres :5432, Keycloak :8080, Redis :6379"
+	@echo "  ambiente pronto: Postgres :5432, Keycloak :8080, Redis :6379, validador FHIR :3500"
 
 up: ## Sobe os containers e espera ficarem saudáveis
 	@$(DC) up -d --wait

@@ -294,7 +294,21 @@ Tomadas em 2026-10-19, junto com o plano da Fase 0.
   - as migrações continuam em SQL, em `db/migrations`.
 - **FHIR:**
   - a exportação é validada contra o FHIR R4 base, pelo validador oficial do HL7 rodando em Docker;
-  - os perfis da RNDS e do BR Core entram junto com a integração com a RNDS.
+  - os perfis da RNDS e do BR Core entram junto com a integração com a RNDS;
+  - **formato da exportação (2026-10-22):** um Bundle do tipo `collection`, com referências `urn:uuid` e os recursos abaixo:
+
+    | Dado do PEP | Recurso FHIR | Observações |
+    | --- | --- | --- |
+    | Paciente | Patient | CPF oficial; cada CNS com seu uso (principal, secundário ou antigo) |
+    | Estabelecimento | Organization | — |
+    | Profissional | Practitioner | — |
+    | Lotação | PractitionerRole | Com o CBO |
+    | Atendimento | Encounter | O cancelado sai como `entered-in-error`; fonte de pagamento e `registrado_em` em extensões |
+    | Registro clínico | DocumentReference | Conteúdo em JSON canônico, SHA-256 em extensão, corrigido como `superseded` |
+    | Código CID-10 ou CIAP-2 | Condition | Só da versão vigente do registro |
+    | Código SIGTAP | Procedure | Só da versão vigente do registro |
+  - **provisório:** as URIs de identificador (os OIDs de CPF, CNS e CNES), as dos CodeSystem brasileiros e a base das extensões próprias (`http://unsus.local/...`). Elas serão conferidas com os NamingSystem e CodeSystem da RNDS quando os perfis entrarem;
+  - **o validador do HL7** (container `fhir-validador`) baixa os pacotes do FHIR em packages.fhir.org e consulta o servidor de terminologia tx.fhir.org. Ele só recebe códigos de terminologia de dados sintéticos de teste e nunca é usado com dado real.
 - **Web:** a web mínima (login e "quem sou eu") fica para o começo da Fase 1. Na Fase 0, a parte clínica é só API.
 - **Dados de teste:** CPF e CNS saem de um gerador com dígitos verificadores válidos. Para uma demonstração, o banco é recriado do zero.
 

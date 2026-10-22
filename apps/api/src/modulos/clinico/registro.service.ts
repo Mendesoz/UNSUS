@@ -36,6 +36,7 @@ const campos = {
   hashSha256: registroClinico.hashSha256,
   origemSistema: registroClinico.origemSistema,
   origemId: registroClinico.origemId,
+  importadoEm: registroClinico.importadoEm,
   criadoEm: registroClinico.criadoEm,
 };
 
@@ -107,12 +108,18 @@ export class RegistroService {
    * conferência do hash: integro = false quer dizer que o conteúdo guardado
    * não bate mais com o hash gravado quando ele foi criado.
    */
-  async doAtendimento(atendimentoId: string) {
+  doAtendimento(atendimentoId: string) {
+    return this.deAtendimentos([atendimentoId]);
+  }
+
+  /** O mesmo que doAtendimento, para vários atendimentos de uma vez (exportação do prontuário). */
+  async deAtendimentos(atendimentoIds: string[]) {
+    if (!atendimentoIds.length) return [];
     const { tx } = this.contexto.atual;
     const registros = await tx
       .select(campos)
       .from(registroClinico)
-      .where(eq(registroClinico.atendimentoId, atendimentoId))
+      .where(inArray(registroClinico.atendimentoId, atendimentoIds))
       .orderBy(asc(registroClinico.criadoEm), asc(registroClinico.id));
     const ids = registros.map((r) => r.id);
     const codigos = ids.length

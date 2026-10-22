@@ -1,5 +1,5 @@
 import { BadRequestException, Inject, Injectable, NotFoundException, UnprocessableEntityException } from '@nestjs/common';
-import { desc, eq } from 'drizzle-orm';
+import { asc, desc, eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { Contexto } from '../../infra/contexto.js';
 import { esquemas } from '../../infra/esquemas.js';
@@ -79,6 +79,15 @@ export class AtendimentoService {
     const [achado] = await this.contexto.atual.tx.select(camposAtendimento).from(atendimento).where(eq(atendimento.id, id));
     if (!achado) throw new NotFoundException('Atendimento não encontrado');
     return achado;
+  }
+
+  /** Todos os atendimentos do paciente, do mais antigo ao mais recente, sem registrar acesso (quem chama registra). */
+  todosDoPaciente(pacienteId: string) {
+    return this.contexto.atual.tx
+      .select(camposAtendimento)
+      .from(atendimento)
+      .where(eq(atendimento.pacienteId, pacienteId))
+      .orderBy(asc(atendimento.inicio), asc(atendimento.id));
   }
 
   /** Atendimentos do paciente, do mais recente para o mais antigo. */

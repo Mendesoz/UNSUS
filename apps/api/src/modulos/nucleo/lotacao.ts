@@ -1,5 +1,5 @@
 import { Body, Controller, Get, Inject, Injectable, Post, Query, UnprocessableEntityException } from '@nestjs/common';
-import { and, asc, eq, gte, isNull, lte, or } from 'drizzle-orm';
+import { and, asc, eq, gte, inArray, isNull, lte, or } from 'drizzle-orm';
 import { z } from 'zod';
 import { Contexto } from '../../infra/contexto.js';
 import { esquemas, validar } from '../../infra/esquemas.js';
@@ -65,6 +65,12 @@ export class LotacaoService {
       .where(and(eq(lotacao.id, id), lte(lotacao.inicio, dia), or(isNull(lotacao.fim), gte(lotacao.fim, dia))));
     if (!ativa) throw new UnprocessableEntityException(`A lotação não estava ativa em ${dia}`);
     return achada;
+  }
+
+  /** Lotações pelos ids (exportação do prontuário). */
+  porIds(ids: string[]) {
+    if (!ids.length) return Promise.resolve([]);
+    return this.contexto.atual.tx.select(campos).from(lotacao).where(inArray(lotacao.id, ids));
   }
 
   listar(profissionalId?: string) {
