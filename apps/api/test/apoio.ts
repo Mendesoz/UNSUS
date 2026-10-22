@@ -84,20 +84,44 @@ export async function criarTenant(dono: pg.Pool): Promise<string> {
 export async function criarUsuario(
   dono: pg.Pool,
   tenantId: string,
-  opcoes: { sub?: string; desativado?: boolean; perfil?: Perfil } = {},
+  opcoes: { sub?: string; desativado?: boolean; perfil?: Perfil; profissionalId?: string } = {},
 ): Promise<{ id: string; sub: string }> {
   const id = randomUUID();
   const sub = opcoes.sub ?? randomUUID();
   await dono.query(
-    `insert into usuario (id, tenant_id, keycloak_sub, perfil, desativado_em) values ($1, $2, $3, $4, $5)`,
-    [id, tenantId, sub, opcoes.perfil ?? 'recepcao', opcoes.desativado ? new Date() : null],
+    `insert into usuario (id, tenant_id, keycloak_sub, perfil, desativado_em, profissional_id) values ($1, $2, $3, $4, $5, $6)`,
+    [id, tenantId, sub, opcoes.perfil ?? 'recepcao', opcoes.desativado ? new Date() : null, opcoes.profissionalId ?? null],
   );
   return { id, sub };
 }
 
+/** Roda fn como dono, numa transação com o gatilho de imutabilidade desligado. Só para testes. */
+export async function comGatilhoDesligado(dono: pg.Pool, fn: (cliente: pg.PoolClient) => Promise<void>): Promise<void> {
+  const cliente = await dono.connect();
+  try {
+    await cliente.query('begin');
+    await cliente.query('alter table registro_clinico disable trigger registro_clinico_imutavel');
+    await fn(cliente);
+    await cliente.query('alter table registro_clinico enable trigger registro_clinico_imutavel');
+    await cliente.query('commit');
+  } catch (erro) {
+    await cliente.query('rollback');
+    throw erro;
+  } finally {
+    cliente.release();
+  }
+}
+
 /** Apaga tudo dos tenants de teste, na ordem das FKs (o dono ignora a RLS). */
 export async function limparTenants(dono: pg.Pool, tenants: string[]): Promise<void> {
-  for (const tabela of ['log_acesso', 'paciente', 'lotacao', 'profissional', 'estabelecimento', 'usuario']) {
+  // registro_clinico é imutável até para o dono: o gatilho é desligado só
+  // dentro desta transação (DDL é transacional; ninguém mais o vê desligado)
+  await comGatilhoDesligado(dono, async (cliente) => {
+    for (const tabela of ['registro_codigo', 'registro_clinico', 'atendimento']) {
+      await cliente.query(`delete from ${tabela} where tenant_id = any($1)`, [tenants]);
+    }
+  });
+  for (const tabela of ['log_acesso', 'paciente', 'usuario', 'lotacao', 'profissional', 'estabelecimento']) {
     await dono.query(`delete from ${tabela} where tenant_id = any($1)`, [tenants]);
   }
   await dono.query('delete from tenant where id = any($1)', [tenants]);

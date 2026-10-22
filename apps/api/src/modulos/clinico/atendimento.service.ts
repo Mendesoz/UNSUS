@@ -1,0 +1,96 @@
+import { BadRequestException, Inject, Injectable, NotFoundException, UnprocessableEntityException } from '@nestjs/common';
+import { desc, eq } from 'drizzle-orm';
+import { z } from 'zod';
+import { Contexto } from '../../infra/contexto.js';
+import { esquemas } from '../../infra/esquemas.js';
+import { AuditoriaService } from '../auditoria/index.js';
+import { PacienteService } from '../cidadao/index.js';
+import { LotacaoService, TenantService } from '../nucleo/index.js';
+import { diaEmSaoPaulo } from './datas.js';
+import { atendimento } from './tabelas.js';
+
+// Tolerância para relógio de computador adiantado
+const FUTURO_TOLERADO_MS = 5 * 60 * 1000;
+
+export const novoAtendimento = z
+  .strictObject({
+    pacienteId: esquemas.uuid,
+    /** Lotação de quem atende (profissional + estabelecimento + CBO) */
+    lotacaoId: esquemas.uuid,
+    /** consulta, retorno, escuta_inicial, procedimento... */
+    tipo: z.string().regex(/^[a-z_]{3,40}$/, 'Use letras minúsculas e _ (3 a 40)'),
+    fontePagamento: z.enum(['sus', 'convenio', 'particular']),
+    /** Quando o atendimento aconteceu (ISO 8601 com fuso) */
+    inicio: z.iso.datetime({ offset: true }),
+    fim: z.iso.datetime({ offset: true }).optional(),
+  })
+  .refine((a) => !a.fim || Date.parse(a.fim) >= Date.parse(a.inicio), { message: 'O fim não pode ser antes do início', path: ['fim'] });
+
+export const camposAtendimento = {
+  id: atendimento.id,
+  pacienteId: atendimento.pacienteId,
+  lotacaoId: atendimento.lotacaoId,
+  tipo: atendimento.tipo,
+  fontePagamento: atendimento.fontePagamento,
+  status: atendimento.status,
+  inicio: atendimento.inicio,
+  fim: atendimento.fim,
+  registradoEm: atendimento.registradoEm,
+  registroTardio: atendimento.registroTardio,
+};
+
+@Injectable()
+export class AtendimentoService {
+  constructor(
+    @Inject(Contexto) private readonly contexto: Contexto,
+    @Inject(AuditoriaService) private readonly auditoria: AuditoriaService,
+    @Inject(TenantService) private readonly tenants: TenantService,
+    @Inject(LotacaoService) private readonly lotacoes: LotacaoService,
+    @Inject(PacienteService) private readonly pacientes: PacienteService,
+  ) {}
+
+  /**
+   * Lança um atendimento. O início pode estar no passado até o prazo de
+   * registro tardio do tenant (regra 8), nunca no futuro, e a lotação
+   * precisa estar ativa no dia em que ele aconteceu.
+   */
+  async criar(dados: z.output<typeof novoAtendimento>) {
+    if (Date.parse(dados.inicio) > Date.now() + FUTURO_TOLERADO_MS) {
+      throw new BadRequestException('O início do atendimento não pode estar no futuro');
+    }
+    const prazo = await this.tenants.conferirPrazoRegistroTardio(dados.inicio);
+    if (!prazo.dentro) {
+      throw new UnprocessableEntityException(`Atendimento além do prazo de registro tardio (${prazo.dias} dias)`);
+    }
+    await this.lotacoes.exigirAtiva(dados.lotacaoId, diaEmSaoPaulo(dados.inicio));
+    if (!(await this.pacientes.existe(dados.pacienteId))) throw new UnprocessableEntityException('Paciente não encontrado');
+
+    const { tx, tenantId } = this.contexto.atual;
+    const [criado] = await tx
+      .insert(atendimento)
+      .values({ tenantId, ...dados, fim: dados.fim ?? null, status: dados.fim ? 'finalizado' : 'em_andamento' })
+      .returning(camposAtendimento);
+    await this.auditoria.registrar({ acao: 'criar', recurso: 'atendimento', pacienteId: dados.pacienteId });
+    return criado!;
+  }
+
+  /** Atendimento do tenant, sem registrar acesso (quem chama registra). 404 se não existir. */
+  async exigir(id: string) {
+    const [achado] = await this.contexto.atual.tx.select(camposAtendimento).from(atendimento).where(eq(atendimento.id, id));
+    if (!achado) throw new NotFoundException('Atendimento não encontrado');
+    return achado;
+  }
+
+  /** Atendimentos do paciente, do mais recente para o mais antigo. */
+  async doPaciente(pacienteId: string) {
+    if (!(await this.pacientes.existe(pacienteId))) throw new NotFoundException('Paciente não encontrado');
+    const lista = await this.contexto.atual.tx
+      .select(camposAtendimento)
+      .from(atendimento)
+      .where(eq(atendimento.pacienteId, pacienteId))
+      .orderBy(desc(atendimento.inicio))
+      .limit(500);
+    await this.auditoria.registrar({ acao: 'ler', recurso: 'prontuario', pacienteId });
+    return lista;
+  }
+}

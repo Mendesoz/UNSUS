@@ -241,7 +241,8 @@ export const registroClinico = pgTable("registro_clinico", {
 	importadoEm: timestamp("importado_em", { withTimezone: true, mode: 'string' }),
 	criadoEm: timestamp("criado_em", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 }, (table) => [
-	uniqueIndex("registro_origem_uk").using("btree", table.tenantId.asc().nullsLast().op("uuid_ops"), table.origemSistema.asc().nullsLast().op("uuid_ops"), table.origemId.asc().nullsLast().op("text_ops")).where(sql`(origem_sistema IS NOT NULL)`),
+	uniqueIndex("registro_clinico_substitui_uk").using("btree", table.substituiId.asc().nullsLast().op("uuid_ops")).where(sql`(substitui_id IS NOT NULL)`),
+	uniqueIndex("registro_origem_uk").using("btree", table.tenantId.asc().nullsLast().op("uuid_ops"), table.origemSistema.asc().nullsLast().op("text_ops"), table.origemId.asc().nullsLast().op("uuid_ops")).where(sql`(origem_sistema IS NOT NULL)`),
 	foreignKey({
 			columns: [table.tenantId],
 			foreignColumns: [tenant.id],

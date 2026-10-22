@@ -9,6 +9,8 @@ const MENSAGENS: Record<string, string> = {
   estabelecimento_tenant_id_cnes_key: 'Já existe estabelecimento com este CNES',
   lotacao_profissional_fk: 'Profissional não encontrado',
   lotacao_estabelecimento_fk: 'Estabelecimento não encontrado',
+  atendimento_paciente_fk: 'Paciente não encontrado',
+  registro_clinico_substitui_uk: 'Este registro já foi corrigido; corrija o mais recente',
 };
 
 interface ErroPostgres {

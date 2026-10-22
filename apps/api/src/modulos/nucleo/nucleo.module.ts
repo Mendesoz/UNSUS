@@ -4,12 +4,13 @@ import { EstabelecimentoController, EstabelecimentoService } from './estabelecim
 import { EuController } from './eu.controller.js';
 import { LotacaoController, LotacaoService } from './lotacao.js';
 import { ProfissionalController, ProfissionalService } from './profissional.js';
+import { TenantService } from './tenant.service.js';
 import { UsuarioService } from './usuario.service.js';
 
 @Module({
   imports: [TerminologiaModule],
   controllers: [EuController, EstabelecimentoController, ProfissionalController, LotacaoController],
-  providers: [UsuarioService, EstabelecimentoService, ProfissionalService, LotacaoService],
-  exports: [UsuarioService],
+  providers: [UsuarioService, EstabelecimentoService, ProfissionalService, LotacaoService, TenantService],
+  exports: [UsuarioService, LotacaoService, TenantService],
 })
 export class NucleoModule {}
