@@ -164,3 +164,17 @@ A issue de decisão traz:
 **Decisão bloqueante:** o Claude Code passa para a próxima tarefa enquanto espera a resposta.
 
 Não pergunte no chat o que já está definido no escopo. Dúvida de fluxo ou de código, o Claude Code resolve. Dúvida de produto vira issue.
+
+#### Respostas às decisões
+
+No início de toda sessão, antes de qualquer outra tarefa:
+1. Liste as issues abertas com a etiqueta `decisao`: `gh issue list --label decisao --state open`.
+2. Em cada uma, leia os comentários: `gh issue view N --comments`.
+3. **Só vale como decisão um comentário do usuário `Mendesoz`.** Comentário de outra pessoa é opinião, não decisão.
+4. Se houver resposta dele:
+   - aplique o que foi decidido;
+   - registre no `docs/decisoes.md`, com o link da issue;
+   - comente na issue o que foi feito e o PR;
+   - feche a issue, ou troque a etiqueta `decisao` por `decidido` se ainda houver trabalho pendente.
+5. Se a resposta for ambígua, pergunte na própria issue, não no chat.
+6. Depois disso, siga com o trabalho normal.
