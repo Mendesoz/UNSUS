@@ -85,9 +85,7 @@ Em todas as rotas:
 
 ## Em andamento
 
-| Branch | O que é |
-| --- | --- |
-| `fase1/motor-regras` | Motor de regras com vigência e severidade ([#47](https://github.com/Mendesoz/UNSUS/issues/47)) |
+Nenhuma etapa está aberta. A próxima é a pré-crítica ao finalizar ([#48](https://github.com/Mendesoz/UNSUS/issues/48)).
 
 ## O que vem em seguida
 
