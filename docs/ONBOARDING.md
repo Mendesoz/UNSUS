@@ -28,6 +28,8 @@ A tese central é a **portabilidade**: o histórico do paciente entra inteiro qu
 | `docs/arquitetura.md` | Visão do produto, módulos, fluxo do paciente e modelo de dados |
 | `docs/producao-indicadores.md` | O que faz a produção do SUS contar ou se perder (regra 12) |
 | `docs/regras-backoffice.md` | Regras externas (SIGTAP, CNES, TISS...) para as próximas fases |
+| `docs/principios-produto.md` | Princípios de UI e UX. Obrigatório antes de fazer qualquer tela |
+| `docs/documentos-clinicos.md` | Desenho dos documentos clínicos: simples, bonito, fácil de imprimir |
 
 ## Stack e versões
 

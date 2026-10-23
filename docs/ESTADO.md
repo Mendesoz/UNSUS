@@ -1,6 +1,6 @@
 # Estado do projeto
 
-Fotografia do projeto hoje. **Atualizado em 2026-10-22**, depois do PR #22.
+Fotografia do projeto hoje. **Atualizado em 2026-10-23**, depois do PR #87.
 
 **Este arquivo é rotina do repositório.** Ao fim de cada etapa concluída, quem fez a etapa atualiza este arquivo no mesmo PR, junto com o `docs/decisoes.md`. O porquê de cada escolha fica em [`docs/decisoes.md`](decisoes.md). Aqui fica só o que existe, o que falta e em que ordem.
 
@@ -75,34 +75,37 @@ Em todas as rotas:
 ### Documentação
 
 - `docs/ONBOARDING.md`: guia para quem chega, conferido pelo CI.
-- `docs/decisoes.md`: decisões D1 a D21.
+- `docs/decisoes.md`: decisões D1 a D30.
+- `docs/documentos-clinicos.md`: desenho dos documentos clínicos.
+- `docs/principios-produto.md`: princípios de UI e UX para toda tela clínica.
 - `docs/arquitetura.md`, `docs/producao-indicadores.md` e `docs/regras-backoffice.md`.
 
 ## Em andamento
 
 | Branch | O que é |
 | --- | --- |
-| `docs/estado-contributing` | Este arquivo, o `CONTRIBUTING.md` e a regra no `CLAUDE.md` para manter este arquivo em dia |
+| `docs/principios-produto` | Princípios de produto, documentos clínicos e as decisões D23 a D30 ([#28](https://github.com/Mendesoz/UNSUS/issues/28)) |
 
 Nenhuma etapa de código está aberta.
 
 ## O que vem em seguida
 
-**Ordem proposta, ainda não aprovada.** O plano da Fase 1 será apresentado e aprovado antes da primeira linha de código.
+O roteiro da Fase 1 está nas issues ([`fase-1`](https://github.com/Mendesoz/UNSUS/issues?q=is%3Aopen+label%3Afase-1)), com o plano e o critério de pronto em cada uma. A ordem:
 
-1. **Web mínima e permissões granulares (D16):** Next.js com login e "quem sou eu", e permissões nomeadas por perfil, com extras por usuário (D6).
-2. **Passagem e fila (D2):** chegada, fila e porta de entrada. O atendimento ganha o tipo de atendimento com os valores do LEDI. A porta de entrada preenche o valor padrão, e o profissional pode corrigir (D18).
-3. **Triagem / escuta inicial (D3, D9, D12):** tabela própria, ligada ao registro clínico.
-4. **O que precisa existir antes do primeiro cliente real (D14):**
-   - medições estruturadas (peso, altura, PA...) em tabela própria;
-   - a tabela `paciente_revisao`, com os eventos de revisão do cadastro (D17).
-5. **Problemas ativos (D19):** a tabela `problema`, com início, fim e registro de origem.
-6. **Restante do escopo da Fase 1:**
-   - agenda;
-   - receita e atestado com assinatura ICP-Brasil;
-   - financeiro;
-   - TISS;
-   - importadores de outros sistemas.
+1. **Base:** web mínima e permissões ([#46](https://github.com/Mendesoz/UNSUS/issues/46)).
+2. **Motor de regras** ([#47](https://github.com/Mendesoz/UNSUS/issues/47)) e a pré-crítica ao finalizar ([#48](https://github.com/Mendesoz/UNSUS/issues/48)).
+3. **Agenda, chegada e fila:** [#49](https://github.com/Mendesoz/UNSUS/issues/49) e [#50](https://github.com/Mendesoz/UNSUS/issues/50).
+4. **Atendimento:**
+   - medições ([#51](https://github.com/Mendesoz/UNSUS/issues/51)), triagem ([#55](https://github.com/Mendesoz/UNSUS/issues/55)), problemas ([#56](https://github.com/Mendesoz/UNSUS/issues/56)), alergias e medicamentos ([#57](https://github.com/Mendesoz/UNSUS/issues/57));
+   - cadastro ([#58](https://github.com/Mendesoz/UNSUS/issues/58)) e a tela do profissional ([#59](https://github.com/Mendesoz/UNSUS/issues/59)).
+5. **Documentos clínicos**, prioridade de produto:
+   - PDF ([#61](https://github.com/Mendesoz/UNSUS/issues/61)), modelo ([#62](https://github.com/Mendesoz/UNSUS/issues/62)) e catálogo ([#63](https://github.com/Mendesoz/UNSUS/issues/63));
+   - receita ([#64](https://github.com/Mendesoz/UNSUS/issues/64)), exames ([#65](https://github.com/Mendesoz/UNSUS/issues/65)), encaminhamento ([#66](https://github.com/Mendesoz/UNSUS/issues/66)) e imprimir tudo ([#67](https://github.com/Mendesoz/UNSUS/issues/67));
+   - assinatura ([#68](https://github.com/Mendesoz/UNSUS/issues/68)) e validação ([#69](https://github.com/Mendesoz/UNSUS/issues/69)).
+6. **Financeiro e TISS:** [#74](https://github.com/Mendesoz/UNSUS/issues/74) e [#52](https://github.com/Mendesoz/UNSUS/issues/52).
+7. **Importação:**
+   - o mapeamento ([#75](https://github.com/Mendesoz/UNSUS/issues/75)) vem cedo, antes das tabelas clínicas;
+   - o importador ([#76](https://github.com/Mendesoz/UNSUS/issues/76)) fica no fim.
 
 ## Pendências abertas
 
@@ -123,15 +126,14 @@ Nenhuma etapa de código está aberta.
 | Terminologia local no lugar do tx.fhir.org (regra 10) | Antes de qualquer dado real |
 | Rota da quebra de vidro (a auditoria já exige motivo, mas ainda não há rota) | Com as permissões granulares |
 
-### Decisões ainda não tomadas
+### Decisões
 
-| Pergunta | Quando precisa estar decidida |
-| --- | --- |
-| Aprovação do plano e da ordem da Fase 1 (lista acima) | Antes da primeira etapa da Fase 1 |
-| Armazenamento compatível com S3 para anexos | Fase 1, quando houver anexos |
-| Fornecedor e forma da assinatura ICP-Brasil para receita e atestado | Antes da etapa de receita e atestado |
-| Onde o sistema roda em produção (nuvem e região) | Antes do primeiro cliente real |
-| Nome comercial e domínio próprio (UNSUS é codinome; o domínio não será comprado agora, e a troca é uma linha em `canonicos.ts`) | Sem prazo |
-| Forma de guardar a restrição de sigilo do registro (D21) | Quando o sigilo for implementado |
+As decisões em aberto são as issues com a etiqueta [`decisao`](https://github.com/Mendesoz/UNSUS/issues?q=is%3Aopen+label%3Adecisao). Cada uma traz as opções, a recomendação e se é bloqueante. As não bloqueantes já seguem a recomendação, registradas no `docs/decisoes.md` como "decidido pelo Claude Code, revisável" (D26 a D30).
 
-Em [`docs/decisoes.md`](decisoes.md#em-aberto), a seção "Em aberto" está vazia: nenhuma pergunta de modelo está pendente.
+**As bloqueantes hoje:**
+- sigilo ([#30](https://github.com/Mendesoz/UNSUS/issues/30));
+- base de medicamentos ([#31](https://github.com/Mendesoz/UNSUS/issues/31));
+- provedores de certificado ([#34](https://github.com/Mendesoz/UNSUS/issues/34));
+- acesso público ao documento ([#35](https://github.com/Mendesoz/UNSUS/issues/35));
+- sistema de origem do importador ([#40](https://github.com/Mendesoz/UNSUS/issues/40));
+- e, antes do primeiro cliente, armazenamento ([#36](https://github.com/Mendesoz/UNSUS/issues/36)) e produção ([#37](https://github.com/Mendesoz/UNSUS/issues/37)).

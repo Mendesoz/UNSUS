@@ -70,6 +70,8 @@ A lista do que é travado também é dado com vigência, porque as regras extern
 
 **O que muda:** surge uma tabela de configuração por campo e uma de regras travadas, as duas com vigência (Fase 1).
 
+**Complemento (2026-10-22):** o nível "exigido por lei ou regra externa" se divide em dois (D26): a lei trava; a regra de destino avisa ao finalizar, e o gestor não a desliga.
+
 ### D5 — CPF como identificador principal do paciente
 
 **Data:** 2026-10-21
@@ -423,6 +425,163 @@ Se o custo da tabela for alto no momento de implementar, entra primeiro o campo 
 - Nada no produto.
 - A skill é orientação geral de design. Numa tela clínica, clareza, acessibilidade e densidade de informação ganham da originalidade visual.
 
+### D23 — Banco misto: município com banco próprio, clínica no compartilhado
+
+**Data:** 2026-10-22
+
+**Decisão:**
+- Cada município tem **banco próprio**.
+- As clínicas pequenas ficam no **banco compartilhado**.
+- O código é o mesmo nos dois casos, assim como as migrações de `db/migrations/`.
+- Ligada à Rede UNSUS municipal (#25 e D24).
+- **A RLS continua valendo também no banco próprio.** Todas as tabelas mantêm `tenant_id`, as políticas e o papel da aplicação sem `BYPASSRLS` (regra 1).
+
+**Por quê:**
+- O município costuma exigir os dados separados, por contrato ou por licitação, e um banco próprio facilita a portabilidade dele.
+- A clínica pequena não justifica o custo de um banco só para ela.
+- Manter a RLS no banco próprio evita dois códigos e duas formas de testar. Ela também segue como defesa caso um banco venha a receber mais de um tenant.
+
+**O que muda:**
+- Nada agora.
+- Quando o primeiro município chegar (Fase 2), entram:
+  - a escolha da conexão pelo tenant;
+  - a aplicação das migrações em todos os bancos.
+
+### D24 — O índice central da rede é exceção à regra 1
+
+**Data:** 2026-10-22
+
+**Decisão:**
+- O índice central da rede UNSUS é a **única exceção** à regra 1 (isolamento por tenant). Ele enxerga mais de um tenant.
+- Ele é um **serviço separado**, com banco próprio, fora do banco do PEP e fora dos módulos da API.
+- Ele **não guarda dado clínico**. Guarda só a chave do paciente (CPF em HMAC-SHA256 e, como chave secundária, o CNS; D25) e responde apenas "tem registro na rede", sem revelar as unidades antes da autorização do paciente.
+- **O acesso a ele é só pela API de consentimento.** Nenhum módulo do PEP lê o banco do índice, e o índice não lê o banco do PEP.
+- O modelo completo da rede (adesão, autorização, resumo compartilhado, quebra de vidro e auditoria) está na issue [#25](https://github.com/Mendesoz/UNSUS/issues/25).
+
+**Por quê:**
+- A rede precisa localizar um paciente entre tenants.
+- Isso não cabe na RLS por tenant. A exceção fica contida num serviço à parte, sem dado clínico, e o PEP continua isolado.
+
+**O que muda:**
+- Nada agora (Fase 2). O modelo aprovado da rede está na D25.
+- Na Fase 1, a modelagem de atendimento, alergia, medicamento e problema sinaliza na #25 toda escolha que dificulte montar o resumo da rede em FHIR.
+- O teste `db/tests/0000_estrutura.sql` continua valendo para todo o banco do PEP. O índice não é uma tabela desse banco e não abre brecha nele.
+
+### D25 — Rede UNSUS municipal: modelo aprovado
+
+**Data:** 2026-10-23. Decidido pelo dono do produto em [#25](https://github.com/Mendesoz/UNSUS/issues/25).
+
+**Decisão:** o modelo da issue #25, com os ajustes do dono do produto.
+- **Adesão:** cada instituição adere à rede do município por contrato.
+- **Índice central (D24):**
+  - o CPF entra como **HMAC-SHA256 com chave secreta fora do banco**, nunca como hash simples;
+  - o **CNS é chave secundária**, para recém-nascido, estrangeiro e indígena;
+  - responde só "tem registro na rede", sem dado clínico e sem revelar as unidades antes da autorização;
+  - **só consulta o índice a instituição com atendimento ou agendamento ativo daquele paciente.**
+- **Autorização do paciente:**
+  - é dada por instituição, por código no celular ou por assinatura na recepção, e vale até ser revogada;
+  - **menor de idade ou incapaz:** a autorização é dada pelo responsável legal, que fica registrado;
+  - **a revogação bloqueia os acessos novos.** O que o profissional trouxe para o próprio prontuário continua lá, com procedência (regra 6).
+- **Resumo compartilhado:**
+  - alergias, medicamentos em uso, problemas ativos, vacinas, resultados de exames e a lista de atendimentos (data, local, especialidade);
+  - o que tem sigilo nunca circula;
+  - **é consultado sob demanda na origem, sem cópia entre bancos.**
+- **Quem vê:**
+  - só os profissionais de atendimento veem o resumo;
+  - a recepção vê só o status da autorização: **autorizado, não autorizado ou pendente**, sem nenhum dado clínico.
+- **Sentido:** os dois.
+- **Quebra de vidro:**
+  - só médico ou enfermeiro;
+  - acesso válido por 24 horas;
+  - justificativa obrigatória e aviso ao paciente;
+  - revisão posterior pelo gestor.
+- **Auditoria:** log de acesso nos dois lados e um relatório de acessos para o paciente.
+- **Portabilidade:**
+  - **a recepção só abre o pedido e confere a identidade** (documento com foto, ou o responsável legal). Ela nunca vê o conteúdo;
+  - o arquivo (PDF e FHIR) vai direto ao paciente, por link seguro com código enviado ao celular dele;
+  - **sem celular:** impressão lacrada, ou liberação pelo setor de arquivo ou pelo profissional responsável;
+  - o pedido e a entrega ficam no log de acesso.
+- **Fora da cidade:** pela RNDS, numa fase posterior.
+- **Sem módulo, tela ou app voltado ao cidadão** sem decisão do dono do produto em issue própria. A portabilidade fica no módulo `portabilidade`.
+
+**Por quê:** o paciente circula entre as instituições do município, e o resumo evita repetir exame e perder alergia, sem quebrar o isolamento de cada tenant e sem copiar dado clínico entre bancos.
+
+**O que muda:**
+- A implementação continua na Fase 2.
+- Na Fase 1, a modelagem clínica (problema, alergia, medicamento, medição, documento) não pode dificultar a montagem do resumo em FHIR.
+
+### D26 — A lei trava, a regra de destino avisa
+
+**Data:** 2026-10-23. **Decidido pelo Claude Code, revisável** em [#29](https://github.com/Mendesoz/UNSUS/issues/29).
+
+**Decisão:**
+- O nível 1 da D4 se divide em dois:
+  - **1a, lei:** trava ao finalizar. Entram a identificação, a data e a assinatura;
+  - **1b, regra de destino:** aviso ao finalizar, que o gestor não desliga, e trava só no envio ao destino (D7, status `bloqueado`).
+
+**Por quê:** é o que diz o princípio 4. O profissional finaliza, e a pendência vai para o painel.
+
+**O que muda:** só o dado de cada regra do motor (#47). O motor é o mesmo nas duas opções.
+
+### D27 — Antimicrobiano e controle especial impressos até o SNCR
+
+**Data:** 2026-10-23. **Decidido pelo Claude Code, revisável** em [#32](https://github.com/Mendesoz/UNSUS/issues/32).
+
+**Decisão:**
+- Até a integração com o SNCR (#73), a receita de controle especial (RCE) e a de antimicrobiano (RET) saem **impressas em 2 vias com assinatura manual**.
+- A assinatura digital dessas duas fica **travada pelo motor**.
+- A receita simples tem as duas opções.
+- O modelo nasce com `documento_sncr`.
+
+**Por quê:** desde 31/10/2026, essas receitas eletrônicas exigem numeração do SNCR (`regras-backoffice.md`). O médico precisa prescrever desde o primeiro dia.
+
+**A conferir antes de codificar:** se a RDC 1.000/2025 mantém válida a receita impressa com assinatura manual.
+
+### D28 — Assinatura com autorização por turno e trava na entrega
+
+**Data:** 2026-10-23. **Decidido pelo Claude Code, revisável** em [#33](https://github.com/Mendesoz/UNSUS/issues/33).
+
+**Decisão:**
+- O profissional se autentica **uma vez por turno** no provedor de certificado em nuvem.
+- Cada documento é assinado na hora, em segundo plano.
+- A fila guarda o que foi gerado antes da autorização e o que falhou.
+- A trava de assinatura age na **entrega** do documento, e não no finalizar do atendimento.
+- Documento sem assinatura no fim do turno vira pendência (causa 1).
+
+**Por quê:** cumpre "uma única autenticação" (`documentos-clinicos.md`) sem o paciente sair sem o documento assinado.
+
+### D29 — Reimpressão é uma nova renderização, sem tocar no PDF assinado
+
+**Data:** 2026-10-23. **Decidido pelo Claude Code, revisável** em [#39](https://github.com/Mendesoz/UNSUS/issues/39).
+
+**Decisão:**
+- A reimpressão de um documento assinado é uma nova renderização do mesmo conteúdo, marcada com "2ª via — reimpressão em DD/MM/AAAA" e sem assinatura própria.
+- O QR leva ao original assinado, que continua validável.
+
+**Por quê:** carimbar o PDF assinado quebraria a assinatura PAdES.
+
+### D30 — Importador testado só com dados sintéticos
+
+**Data:** 2026-10-23. **Decidido pelo Claude Code, revisável** em [#41](https://github.com/Mendesoz/UNSUS/issues/41).
+
+**Decisão:**
+- Vale a regra 10. Os testes do importador usam dados sintéticos no formato documentado do sistema de origem.
+- A migração real roda só no ambiente do cliente e é conferida por um relatório de conciliação (contagens por tipo), sem copiar dado para fora.
+
+**Por quê:** a `arquitetura.md` falava em "bases reais anonimizadas", o que conflita com a regra 10. Anonimização de dado de saúde é frágil.
+
+**O que muda:** a frase da `arquitetura.md` foi corrigida.
+
+## Decisões técnicas da Fase 1
+
+- **PDF dos documentos clínicos (2026-10-23, [#61](https://github.com/Mendesoz/UNSUS/issues/61)):** Typst, com licença Apache 2.0, rodando no servidor. Os motivos:
+  - A4, A5 e duas A5 numa A4 com margens exatas, sem depender do navegador;
+  - "folha 2 de 2" e cabeçalho repetido nativos;
+  - o mesmo conteúdo gera o mesmo PDF, e sai em PDF/A;
+  - não precisa de Chromium.
+
+  Alternativas descartadas: Chromium sem interface (pesado, e "folha X de Y" é limitado), `@react-pdf/renderer` (plano B, se o Typst falhar no protótipo) e `pdfmake`/`pdfkit` (diagramação quase manual).
+
 ## Decisões técnicas da Fase 0
 
 Tomadas em 2026-10-19, junto com o plano da Fase 0.
@@ -454,6 +613,6 @@ Tomadas em 2026-10-19, junto com o plano da Fase 0.
 
 ## Em aberto
 
-Nenhuma pendência no momento. Uma pergunta nova entra aqui numa tabela (número, pergunta, proposta atual e até quando).
+Desde 2026-10-23, as perguntas em aberto são issues com a etiqueta [`decisao`](https://github.com/Mendesoz/UNSUS/issues?q=is%3Aopen+label%3Adecisao) (seção "Autonomia" do `CLAUDE.md`). Respondida a issue, a decisão entra aqui com o link.
 
 Resolvidas em 2026-10-21: A1 virou D9, A2 virou D7, A3 virou D8, A5 virou D10, A6 virou D11 e A7 virou D12. Em 2026-10-22: A4 virou D16, A8 virou D17, A9 virou D18 e A10 virou D19.

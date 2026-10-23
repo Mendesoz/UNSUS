@@ -7,6 +7,8 @@ Regras externas de backoffice (SIGTAP, CNES, TISS, NFS-e, receita de controlados
 Produção e indicadores (cofinanciamento da APS, C1 a C7, OCI, metas hospitalares, conferência de produção): `docs/producao-indicadores.md`. Na saúde pública é isso que mais conta; leia antes de modelar qualquer dado clínico ou de cadastro (regra 12).
 Decisões de produto e de modelo: `docs/decisoes.md`. Toda decisão nova entra lá.
 Estado do projeto (feito, em andamento, próximo, pendências): `docs/ESTADO.md`. Regras de branch, commit e PR: `CONTRIBUTING.md`.
+Documentos clínicos (receita, exames, encaminhamento...): `docs/documentos-clinicos.md`. Leia antes de implementar qualquer documento.
+Princípios de UI e UX: `docs/principios-produto.md`. **Obrigatório para qualquer tela**: confira a tela contra cada princípio antes do PR.
 Guia para quem chega no projeto: `docs/ONBOARDING.md`. Mudou stack, comando, pasta, serviço ou módulo? Atualize o guia no mesmo PR.
 
 ## Fases

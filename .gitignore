@@ -22,5 +22,6 @@ data/terminologias/*
 
 # Ambiente
 .DS_Store
+*:Zone.Identifier
 *.log
 .claude/settings.local.json
