@@ -135,5 +135,6 @@ Nenhuma etapa de código está aberta.
 | Onde o sistema roda em produção (nuvem e região) | Antes do primeiro cliente real |
 | Nome comercial e domínio próprio (UNSUS é codinome; o domínio não será comprado agora, e a troca é uma linha em `canonicos.ts`) | Sem prazo |
 | Forma de guardar a restrição de sigilo do registro (D21) | Quando o sigilo for implementado |
+| Rede UNSUS municipal: compartilhamento entre instituições ([#25](https://github.com/Mendesoz/UNSUS/issues/25), D23, D24) | Fase 2. Na Fase 1, a modelagem clínica não pode dificultar o resumo em FHIR |
 
 Em [`docs/decisoes.md`](decisoes.md#em-aberto), a seção "Em aberto" está vazia: nenhuma pergunta de modelo está pendente.

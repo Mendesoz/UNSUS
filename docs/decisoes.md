@@ -431,6 +431,7 @@ Se o custo da tabela for alto no momento de implementar, entra primeiro o campo 
 - Cada município tem **banco próprio**.
 - As clínicas pequenas ficam no **banco compartilhado**.
 - O código é o mesmo nos dois casos, assim como as migrações de `db/migrations/`.
+- Ligada à Rede UNSUS municipal (#25 e D24).
 - **A RLS continua valendo também no banco próprio.** Todas as tabelas mantêm `tenant_id`, as políticas e o papel da aplicação sem `BYPASSRLS` (regra 1).
 
 **Por quê:**
@@ -451,8 +452,9 @@ Se o custo da tabela for alto no momento de implementar, entra primeiro o campo 
 **Decisão:**
 - O índice central da rede UNSUS é a **única exceção** à regra 1 (isolamento por tenant). Ele enxerga mais de um tenant.
 - Ele é um **serviço separado**, com banco próprio, fora do banco do PEP e fora dos módulos da API.
-- Ele **não guarda dado clínico**.
-- O conteúdo, as regras de acesso e a auditoria do índice serão definidos na issue "Rede UNSUS municipal".
+- Ele **não guarda dado clínico**. Guarda só o CPF cifrado e responde apenas "tem registro na rede", sem revelar as unidades antes da autorização do paciente.
+- **O acesso a ele é só pela API de consentimento.** Nenhum módulo do PEP lê o banco do índice, e o índice não lê o banco do PEP.
+- O modelo completo da rede (adesão, autorização, resumo compartilhado, quebra de vidro e auditoria) está na issue [#25](https://github.com/Mendesoz/UNSUS/issues/25).
 
 **Por quê:**
 - A rede precisa localizar um paciente entre tenants.
@@ -460,6 +462,7 @@ Se o custo da tabela for alto no momento de implementar, entra primeiro o campo 
 
 **O que muda:**
 - Nada agora (Fase 2).
+- Na Fase 1, a modelagem de atendimento, alergia, medicamento e problema sinaliza na #25 toda escolha que dificulte montar o resumo da rede em FHIR.
 - O teste `db/tests/0000_estrutura.sql` continua valendo para todo o banco do PEP. O índice não é uma tabela desse banco e não abre brecha nele.
 
 ## Decisões técnicas da Fase 0
