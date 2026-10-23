@@ -60,7 +60,9 @@ As issues são o acompanhamento do projeto: o que existe para fazer, o que está
   - fase: `fase-1`, `fase-2` ou `fase-3`;
   - módulo: `modulo:<nome>`;
   - colaboração: `bom-para-comecar`, `precisa-especialista` ou `bloqueado`.
-- **`decisao`:** a issue não é implementada sem a resposta do Eric **nela**. A resposta vai para o `docs/decisoes.md`.
+- **`decisao`:** traz o contexto em 3 linhas, as opções com prós e contras, a recomendação e se é bloqueante.
+  - Uma decisão bloqueante não é implementada sem a resposta do Eric **nela**.
+  - Uma decisão não bloqueante segue a recomendação e fica registrada no `docs/decisoes.md` como revisável.
 - **Antes de começar:** a issue da etapa traz o que vai ser feito e por quê, o plano curto (tabelas, arquivos, testes) e o critério de pronto. A aprovação do plano é um comentário na issue.
 - **Durante o trabalho:** comente na issue quando surgir uma decisão imprevista, quando o plano mudar e quando algo travar.
 - **Ao fechar:** um comentário final com o que foi feito de fato, o PR e as issues novas que saíram dela, com link.
@@ -91,7 +93,8 @@ As issues são o acompanhamento do projeto: o que existe para fazer, o que está
 
 ## O que exige decisão do Eric antes de implementar
 
-Nestes casos, apresente um plano curto (issue ou rascunho de PR) e espere a aprovação **antes** de escrever código:
+Para quem desenvolve: nestes casos, apresente um plano curto (issue ou rascunho de PR) e espere a aprovação **antes** de escrever código. O Claude Code segue a seção "Autonomia" do `CLAUDE.md`, que é mais ampla em código e implementação e igual nos casos de produto, regra, custo e escopo.
+
 
 - **Modelagem de dado clínico ou de cadastro:** tabela, campo, status ou regra que o paciente, o atendimento, o registro clínico ou a produção usam. Esse dado decide o que vira verba do SUS (regra 12 do `CLAUDE.md`).
 - **Mudança de schema:**
