@@ -25,7 +25,7 @@ Na Fase 1, "pronto" significa duas coisas:
 
 ### Banco (`db/`)
 
-- **Migrações:** cinco, de `0001` a `0005`.
+- **Migrações:** seis, de `0001` a `0006`.
 - **Tabelas:**
   - `tenant` e `usuario`;
   - `estabelecimento`, `equipe`, `profissional` e `lotacao`;
@@ -34,12 +34,13 @@ Na Fase 1, "pronto" significa duas coisas:
   - `assinatura`;
   - `terminologia`;
   - `log_acesso`;
-  - `envio_lote` (o outbox).
+  - `envio_lote` (o outbox);
+  - `regra` (global, com vigência), `regra_config_tenant`, `avaliacao_regra` e `avaliacao_regra_item` (motor de regras).
 - **Isolamento:** toda tabela de negócio tem `tenant_id` e RLS forçada, e a aplicação conecta com um papel sem `BYPASSRLS`.
 - **Imutabilidade:**
   - o `registro_clinico` não aceita `UPDATE` nem `DELETE`, e um registro só tem uma correção;
   - o `log_acesso` é append-only.
-- **Testes:** nove arquivos em `db/tests/`, cobrindo estrutura, isolamento, imutabilidade, chaves estrangeiras amarradas ao tenant, CNS e cancelamento.
+- **Testes:** onze arquivos em `db/tests/`, cobrindo estrutura, isolamento, imutabilidade, chaves estrangeiras amarradas ao tenant, CNS, cancelamento e motor de regras.
 
 ### API (`apps/api/`), por módulo
 
@@ -51,6 +52,7 @@ Na Fase 1, "pronto" significa duas coisas:
 | `terminologia` | Consulta de CID-10, CIAP-2, CBO e SIGTAP pela data do fato, com vigência |
 | `auditoria` | Toda leitura e escrita de paciente grava no `log_acesso`, na mesma transação. As negações vão para um log de segurança em JSON |
 | `portabilidade` | Exportação do prontuário inteiro em FHIR R4 (`GET /pacientes/:id/fhir`), validada pelo validador oficial |
+| `regras` | Motor de regras com vigência e severidade (#47): avalia um contexto pela data do fato, grava cada avaliação e devolve travas, avisos e pendências. O gestor liga ou desliga só as regras de nível `padrao` e `opcional` (`GET /regras`, `POST /regras/:codigo/configuracao`). Ainda sem regras reais: elas entram com a pré-crítica (#48) |
 
 Em todas as rotas:
 - o login é pelo Keycloak, com senha e OTP obrigatórios;
@@ -62,6 +64,7 @@ Em todas as rotas:
 | --- | --- |
 | `dominio` | CPF, CNS e JSON canônico |
 | `db` | Acesso ao banco com `comTenant()` e tipos do Drizzle lidos por introspecção |
+| `regras` | Avaliador puro das condições declarativas e a carga de `data/regras/*.json` (`make regras`). Uma versão carregada não muda |
 | `terminologias` | Carregadores dos arquivos oficiais, com vigência. Até agora, testados só com amostras sintéticas |
 
 ### Infraestrutura
@@ -75,25 +78,21 @@ Em todas as rotas:
 ### Documentação
 
 - `docs/ONBOARDING.md`: guia para quem chega, conferido pelo CI.
-- `docs/decisoes.md`: decisões D1 a D30.
+- `docs/decisoes.md`: decisões D1 a D31.
 - `docs/documentos-clinicos.md`: desenho dos documentos clínicos.
 - `docs/principios-produto.md`: princípios de UI e UX para toda tela clínica.
 - `docs/arquitetura.md`, `docs/producao-indicadores.md` e `docs/regras-backoffice.md`.
 
 ## Em andamento
 
-| Branch | O que é |
-| --- | --- |
-| `docs/principios-produto` | Princípios de produto, documentos clínicos e as decisões D23 a D30 ([#28](https://github.com/Mendesoz/UNSUS/issues/28)) |
-
-Nenhuma etapa de código está aberta.
+Nenhuma etapa está aberta. A próxima é a pré-crítica ao finalizar ([#48](https://github.com/Mendesoz/UNSUS/issues/48)).
 
 ## O que vem em seguida
 
 O roteiro da Fase 1 está nas issues ([`fase-1`](https://github.com/Mendesoz/UNSUS/issues?q=is%3Aopen+label%3Afase-1)), com o plano e o critério de pronto em cada uma. A ordem:
 
 1. **Base:** web mínima e permissões ([#46](https://github.com/Mendesoz/UNSUS/issues/46)).
-2. **Motor de regras** ([#47](https://github.com/Mendesoz/UNSUS/issues/47)) e a pré-crítica ao finalizar ([#48](https://github.com/Mendesoz/UNSUS/issues/48)).
+2. ~~Motor de regras ([#47](https://github.com/Mendesoz/UNSUS/issues/47))~~ (feito) e a pré-crítica ao finalizar ([#48](https://github.com/Mendesoz/UNSUS/issues/48)).
 3. **Agenda, chegada e fila:** [#49](https://github.com/Mendesoz/UNSUS/issues/49) e [#50](https://github.com/Mendesoz/UNSUS/issues/50).
 4. **Atendimento:**
    - medições ([#51](https://github.com/Mendesoz/UNSUS/issues/51)), triagem ([#55](https://github.com/Mendesoz/UNSUS/issues/55)), problemas ([#56](https://github.com/Mendesoz/UNSUS/issues/56)), alergias e medicamentos ([#57](https://github.com/Mendesoz/UNSUS/issues/57));

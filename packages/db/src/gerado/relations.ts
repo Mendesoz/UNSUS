@@ -1,6 +1,6 @@
 // Gerado por "make db-tipos" a partir do banco. Não edite à mão.
 import { relations } from "drizzle-orm/relations";
-import { tenant, estabelecimento, equipe, profissional, lotacao, paciente, assinatura, envioLote, registroClinico, atendimento, usuario, pacienteCns, registroCodigo } from "./schema.js";
+import { tenant, estabelecimento, equipe, profissional, lotacao, paciente, assinatura, envioLote, registroClinico, atendimento, usuario, regraConfigTenant, pacienteCns, avaliacaoRegra, registroCodigo, avaliacaoRegraItem, regra } from "./schema.js";
 
 export const estabelecimentoRelations = relations(estabelecimento, ({one, many}) => ({
 	tenant: one(tenant, {
@@ -22,8 +22,11 @@ export const tenantRelations = relations(tenant, ({many}) => ({
 	registroClinicos: many(registroClinico),
 	atendimentos: many(atendimento),
 	usuarios: many(usuario),
+	regraConfigTenants: many(regraConfigTenant),
 	pacienteCns: many(pacienteCns),
+	avaliacaoRegras: many(avaliacaoRegra),
 	registroCodigos: many(registroCodigo),
+	avaliacaoRegraItems: many(avaliacaoRegraItem),
 }));
 
 export const equipeRelations = relations(equipe, ({one, many}) => ({
@@ -149,7 +152,7 @@ export const atendimentoRelations = relations(atendimento, ({one, many}) => ({
 	}),
 }));
 
-export const usuarioRelations = relations(usuario, ({one}) => ({
+export const usuarioRelations = relations(usuario, ({one, many}) => ({
 	tenant: one(tenant, {
 		fields: [usuario.tenantId],
 		references: [tenant.id]
@@ -157,6 +160,19 @@ export const usuarioRelations = relations(usuario, ({one}) => ({
 	profissional: one(profissional, {
 		fields: [usuario.tenantId],
 		references: [profissional.id]
+	}),
+	regraConfigTenants: many(regraConfigTenant),
+	avaliacaoRegras: many(avaliacaoRegra),
+}));
+
+export const regraConfigTenantRelations = relations(regraConfigTenant, ({one}) => ({
+	tenant: one(tenant, {
+		fields: [regraConfigTenant.tenantId],
+		references: [tenant.id]
+	}),
+	usuario: one(usuario, {
+		fields: [regraConfigTenant.tenantId],
+		references: [usuario.id]
 	}),
 }));
 
@@ -171,6 +187,18 @@ export const pacienteCnsRelations = relations(pacienteCns, ({one}) => ({
 	}),
 }));
 
+export const avaliacaoRegraRelations = relations(avaliacaoRegra, ({one, many}) => ({
+	tenant: one(tenant, {
+		fields: [avaliacaoRegra.tenantId],
+		references: [tenant.id]
+	}),
+	usuario: one(usuario, {
+		fields: [avaliacaoRegra.tenantId],
+		references: [usuario.id]
+	}),
+	avaliacaoRegraItems: many(avaliacaoRegraItem),
+}));
+
 export const registroCodigoRelations = relations(registroCodigo, ({one}) => ({
 	tenant: one(tenant, {
 		fields: [registroCodigo.tenantId],
@@ -180,4 +208,23 @@ export const registroCodigoRelations = relations(registroCodigo, ({one}) => ({
 		fields: [registroCodigo.tenantId],
 		references: [registroClinico.id]
 	}),
+}));
+
+export const avaliacaoRegraItemRelations = relations(avaliacaoRegraItem, ({one}) => ({
+	tenant: one(tenant, {
+		fields: [avaliacaoRegraItem.tenantId],
+		references: [tenant.id]
+	}),
+	regra: one(regra, {
+		fields: [avaliacaoRegraItem.regraId],
+		references: [regra.id]
+	}),
+	avaliacaoRegra: one(avaliacaoRegra, {
+		fields: [avaliacaoRegraItem.tenantId],
+		references: [avaliacaoRegra.id]
+	}),
+}));
+
+export const regraRelations = relations(regra, ({many}) => ({
+	avaliacaoRegraItems: many(avaliacaoRegraItem),
 }));

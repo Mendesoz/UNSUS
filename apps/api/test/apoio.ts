@@ -121,7 +121,7 @@ export async function limparTenants(dono: pg.Pool, tenants: string[]): Promise<v
       await cliente.query(`delete from ${tabela} where tenant_id = any($1)`, [tenants]);
     }
   });
-  for (const tabela of ['log_acesso', 'paciente_cns', 'paciente', 'usuario', 'lotacao', 'profissional', 'estabelecimento']) {
+  for (const tabela of ['avaliacao_regra_item', 'avaliacao_regra', 'regra_config_tenant', 'log_acesso', 'paciente_cns', 'paciente', 'usuario', 'lotacao', 'profissional', 'estabelecimento']) {
     await dono.query(`delete from ${tabela} where tenant_id = any($1)`, [tenants]);
   }
   await dono.query('delete from tenant where id = any($1)', [tenants]);

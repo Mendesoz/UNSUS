@@ -132,6 +132,7 @@ Um comando para isso fica para a Fase 1, junto com a web.
 | `make db-reset` | Apaga e recria o banco de desenvolvimento |
 | `make db-tipos` | Regenera os tipos do banco em `packages/db/src/gerado` depois de uma migração nova. O CI confere se estão em dia |
 | `make terminologia` | Carrega uma tabela oficial (veja `data/terminologias/LEIA-ME.md`) |
+| `make regras` | Carrega as regras com vigência de `data/regras/` (o `make dev` também carrega) |
 | `make api` | Compila e sobe a API na porta 3001 |
 | `make psql` | Abre o psql no banco de desenvolvimento |
 | `make logs` | Mostra os logs dos containers |
@@ -157,17 +158,19 @@ Como os testes funcionam:
 | --- | --- | --- |
 | `apps/api/` | API NestJS | O backend é um monólito modular: um deploy, módulos com fronteiras |
 | `apps/api/src/infra/` | Autenticação (guard OIDC), transação por requisição com `app.tenant_id`, contexto, perfis, validação, erros e log de segurança | O que vale para todos os módulos |
-| `apps/api/src/modulos/` | Um diretório por módulo: `nucleo`, `cidadao`, `clinico`, `terminologia`, `auditoria` e `portabilidade` | Cada módulo é dono das suas tabelas (`tabelas.ts`) e só expõe serviços pelo `index.ts` (regra 4) |
+| `apps/api/src/modulos/` | Um diretório por módulo: `nucleo`, `cidadao`, `clinico`, `terminologia`, `auditoria`, `portabilidade` e `regras` (motor de regras: avaliação, pendências e configuração do gestor) | Cada módulo é dono das suas tabelas (`tabelas.ts`) e só expõe serviços pelo `index.ts` (regra 4) |
 | `apps/api/test/` | Testes de integração da API e o apoio (`apoio.ts`, `fhir-validador.ts`) | Testam contra os serviços reais |
 | `apps/api/eslint/` | Regra de lint das fronteiras entre módulos | Para a regra 4 não depender de revisão humana |
 | `packages/dominio/` | CPF, CNS, JSON canônico, hash SHA-256, uuid | Regras puras, sem I/O, que a API e a futura web usam |
 | `packages/db/` | Conexão, `comTenant` e os tipos gerados do banco (`src/gerado/`, **não edite à mão**) | O banco é a fonte da verdade, e o Drizzle só lê por introspecção (`make db-tipos`) |
+| `packages/regras/` | Motor de regras puro (condição declarativa, vigência, severidade) e a carga de `data/regras/` | A regra é dado com vigência, nunca código (regra 12); o avaliador é testável sem banco |
 | `packages/terminologias/` | Leitores e carga com vigência de CBO, CID-10, CIAP-2 e SIGTAP | As tabelas oficiais mudam (o SIGTAP, todo mês) e precisam valer pela data do fato |
 | `keycloak/` | O realm `pep` como código (`realm-pep.json`) e os testes dele | Login, MFA e clientes versionados. Mudou o realm? `docker compose up -d --force-recreate keycloak` |
 | `db/migrations/` | O schema, em SQL numerado | **Nunca edite uma migração commitada**: crie a próxima. Hooks e CI bloqueiam |
 | `db/tests/` | Testes do banco (estrutura, isolamento, imutabilidade, regras) | As regras críticas vivem no banco e são testadas lá |
 | `db/seed/` | Dados sintéticos de desenvolvimento | Nunca dado real |
 | `db/init/` | Script que o Postgres roda na primeira subida | Cria o papel da aplicação |
+| `data/regras/` | As regras da pré-crítica em JSON, versionadas no git (veja o `LEIA-ME.md` da pasta) | Uma versão carregada não muda: a mudança de norma vira versão nova |
 | `data/terminologias/` | Os arquivos oficiais de terminologia (baixados à mão; veja o `LEIA-ME.md` da pasta) | Fora do código e carregados com `make terminologia` |
 | `docs/` | Arquitetura, decisões, produção e indicadores, backoffice e este guia | O porquê das coisas |
 | `scripts/` | `setup.sh` e `conferir-onboarding.sh` | Automação que não cabe no `Makefile` |

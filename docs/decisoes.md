@@ -572,6 +572,18 @@ Se o custo da tabela for alto no momento de implementar, entra primeiro o campo 
 
 **O que muda:** a frase da `arquitetura.md` foi corrigida.
 
+### D31 — Regra de nível padrão ou opcional avisa, não trava
+
+**Data:** 2026-10-22. **Decidido pelo Claude Code, revisável** em [#89](https://github.com/Mendesoz/UNSUS/issues/89).
+
+**Decisão:**
+- As regras dos níveis 2 (`padrao`) e 3 (`opcional`) da D4 nascem com severidade `aviso`. O gestor liga ou desliga o aviso a partir de uma data.
+- Só a lei trava (D26).
+
+**Por quê:** é o princípio 4. O profissional não fica preso por campo que a lei não exige, e o que faltou vira pendência no painel.
+
+**O que muda:** nada no modelo. A severidade fica em cada regra, então a opção "o gestor escolhe a severidade" pode entrar depois sem migração.
+
 ## Decisões técnicas da Fase 1
 
 - **PDF dos documentos clínicos (2026-10-23, [#61](https://github.com/Mendesoz/UNSUS/issues/61)):** Typst, com licença Apache 2.0, rodando no servidor. Os motivos:
@@ -581,6 +593,12 @@ Se o custo da tabela for alto no momento de implementar, entra primeiro o campo 
   - não precisa de Chromium.
 
   Alternativas descartadas: Chromium sem interface (pesado, e "folha X de Y" é limitado), `@react-pdf/renderer` (plano B, se o Typst falhar no protótipo) e `pdfmake`/`pdfkit` (diagramação quase manual).
+
+- **Motor de regras (2026-10-22, [#47](https://github.com/Mendesoz/UNSUS/issues/47)):**
+  - a condição de cada regra é um JSON declarativo (`campo` com `vazio`, `igual`, `diferente`, `em`, `maior`, `menor`, combinados por `todas`, `alguma` e `nao`), e não código nem expressão livre. Assim a regra é dado com vigência (regra 12), a carga confere tudo antes de gravar e ninguém executa texto vindo de arquivo;
+  - a tabela `regra` é global e só o dono do banco escreve (`make regras`). Uma versão carregada não muda; duas versões do mesmo código não valem no mesmo dia (restrição de exclusão com `btree_gist`);
+  - o banco recusa mensagem com valor em dinheiro ou código de indicador (princípio 2) e lei que não trava ou destino que não avisa (D26);
+  - cada avaliação fica gravada, com a versão de cada regra que disparou. A pendência de um alvo é o que disparou na última avaliação dele.
 
 ## Decisões técnicas da Fase 0
 

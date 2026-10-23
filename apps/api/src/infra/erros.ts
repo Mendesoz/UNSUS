@@ -15,6 +15,8 @@ const MENSAGENS: Record<string, string> = {
   atendimento_cancelado_sem_registro: 'Atendimento com registro clínico não pode ser cancelado: finalize e corrija por adendo',
   atendimento_cancelado_final: 'Atendimento cancelado não muda de status',
   registro_clinico_atendimento_ativo: 'Atendimento cancelado não recebe registro clínico',
+  regra_config_nivel: 'Regra exigida por lei ou pelo destino não pode ser ligada nem desligada',
+  regra_config_regra_existe: 'Regra não encontrada',
 };
 
 interface ErroPostgres {
