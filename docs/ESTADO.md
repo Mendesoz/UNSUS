@@ -75,14 +75,16 @@ Em todas as rotas:
 ### Documentação
 
 - `docs/ONBOARDING.md`: guia para quem chega, conferido pelo CI.
-- `docs/decisoes.md`: decisões D1 a D21.
+- `docs/decisoes.md`: decisões D1 a D24.
+- `docs/principios-produto.md`: princípios de UI e UX para toda tela clínica.
 - `docs/arquitetura.md`, `docs/producao-indicadores.md` e `docs/regras-backoffice.md`.
 
 ## Em andamento
 
 | Branch | O que é |
 | --- | --- |
-| `docs/estado-contributing` | Este arquivo, o `CONTRIBUTING.md` e a regra no `CLAUDE.md` para manter este arquivo em dia |
+| `ci/issues-e-acompanhamento` | Modelos de issue e regras de acompanhamento. O PR espera a criação das issues para citar `Fecha #N` |
+| `docs/principios-produto` | Princípios de produto e as decisões D23 (banco misto) e D24 (índice central da rede) |
 
 Nenhuma etapa de código está aberta.
 

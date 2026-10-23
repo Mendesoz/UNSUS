@@ -40,6 +40,7 @@ Chegou agora no projeto? Comece pelo [`docs/ONBOARDING.md`](docs/ONBOARDING.md).
 | `docs/ESTADO.md` | Estado do projeto: feito, em andamento, próximo e pendências |
 | `CONTRIBUTING.md` | Branch, commit, PR e o que exige aprovação |
 | `docs/decisoes.md` | Decisões de produto e de modelo, com data e motivo |
+| `docs/principios-produto.md` | Princípios de UI e UX, obrigatórios para qualquer tela |
 | `docs/producao-indicadores.md` e `docs/regras-backoffice.md` | Referência de produção, indicadores e regras externas para as próximas fases |
 | `db/migrations/` | Schema do banco, em SQL, numerado e imutável |
 | `db/tests/` | Testes do banco: estrutura, isolamento, imutabilidade |

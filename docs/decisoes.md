@@ -423,6 +423,45 @@ Se o custo da tabela for alto no momento de implementar, entra primeiro o campo 
 - Nada no produto.
 - A skill é orientação geral de design. Numa tela clínica, clareza, acessibilidade e densidade de informação ganham da originalidade visual.
 
+### D23 — Banco misto: município com banco próprio, clínica no compartilhado
+
+**Data:** 2026-10-22
+
+**Decisão:**
+- Cada município tem **banco próprio**.
+- As clínicas pequenas ficam no **banco compartilhado**.
+- O código é o mesmo nos dois casos, assim como as migrações de `db/migrations/`.
+- **A RLS continua valendo também no banco próprio.** Todas as tabelas mantêm `tenant_id`, as políticas e o papel da aplicação sem `BYPASSRLS` (regra 1).
+
+**Por quê:**
+- O município costuma exigir os dados separados, por contrato ou por licitação, e um banco próprio facilita a portabilidade dele.
+- A clínica pequena não justifica o custo de um banco só para ela.
+- Manter a RLS no banco próprio evita dois códigos e duas formas de testar. Ela também segue como defesa caso um banco venha a receber mais de um tenant.
+
+**O que muda:**
+- Nada agora.
+- Quando o primeiro município chegar (Fase 2), entram:
+  - a escolha da conexão pelo tenant;
+  - a aplicação das migrações em todos os bancos.
+
+### D24 — O índice central da rede é exceção à regra 1
+
+**Data:** 2026-10-22
+
+**Decisão:**
+- O índice central da rede UNSUS é a **única exceção** à regra 1 (isolamento por tenant). Ele enxerga mais de um tenant.
+- Ele é um **serviço separado**, com banco próprio, fora do banco do PEP e fora dos módulos da API.
+- Ele **não guarda dado clínico**.
+- O conteúdo, as regras de acesso e a auditoria do índice serão definidos na issue "Rede UNSUS municipal".
+
+**Por quê:**
+- A rede precisa localizar um paciente entre tenants.
+- Isso não cabe na RLS por tenant. A exceção fica contida num serviço à parte, sem dado clínico, e o PEP continua isolado.
+
+**O que muda:**
+- Nada agora (Fase 2).
+- O teste `db/tests/0000_estrutura.sql` continua valendo para todo o banco do PEP. O índice não é uma tabela desse banco e não abre brecha nele.
+
 ## Decisões técnicas da Fase 0
 
 Tomadas em 2026-10-19, junto com o plano da Fase 0.
