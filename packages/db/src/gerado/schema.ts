@@ -112,8 +112,8 @@ export const paciente = pgTable("paciente", {
 	importadoEm: timestamp("importado_em", { withTimezone: true, mode: 'string' }),
 	criadoEm: timestamp("criado_em", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 }, (table) => [
-	uniqueIndex("paciente_cpf_uk").using("btree", table.tenantId.asc().nullsLast().op("bpchar_ops"), table.cpf.asc().nullsLast().op("bpchar_ops")).where(sql`(cpf IS NOT NULL)`),
-	uniqueIndex("paciente_origem_uk").using("btree", table.tenantId.asc().nullsLast().op("uuid_ops"), table.origemSistema.asc().nullsLast().op("text_ops"), table.origemId.asc().nullsLast().op("text_ops")).where(sql`(origem_sistema IS NOT NULL)`),
+	uniqueIndex("paciente_cpf_uk").using("btree", table.tenantId.asc().nullsLast(), table.cpf.asc().nullsLast()).where(sql`(cpf IS NOT NULL)`),
+	uniqueIndex("paciente_origem_uk").using("btree", table.tenantId.asc().nullsLast(), table.origemSistema.asc().nullsLast(), table.origemId.asc().nullsLast()).where(sql`(origem_sistema IS NOT NULL)`),
 	foreignKey({
 			columns: [table.tenantId],
 			foreignColumns: [tenant.id],
@@ -204,8 +204,8 @@ export const registroClinico = pgTable("registro_clinico", {
 	importadoEm: timestamp("importado_em", { withTimezone: true, mode: 'string' }),
 	criadoEm: timestamp("criado_em", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 }, (table) => [
-	uniqueIndex("registro_clinico_substitui_uk").using("btree", table.substituiId.asc().nullsLast().op("uuid_ops")).where(sql`(substitui_id IS NOT NULL)`),
-	uniqueIndex("registro_origem_uk").using("btree", table.tenantId.asc().nullsLast().op("uuid_ops"), table.origemSistema.asc().nullsLast().op("uuid_ops"), table.origemId.asc().nullsLast().op("uuid_ops")).where(sql`(origem_sistema IS NOT NULL)`),
+	uniqueIndex("registro_clinico_substitui_uk").using("btree", table.substituiId.asc().nullsLast()).where(sql`(substitui_id IS NOT NULL)`),
+	uniqueIndex("registro_origem_uk").using("btree", table.tenantId.asc().nullsLast(), table.origemSistema.asc().nullsLast(), table.origemId.asc().nullsLast()).where(sql`(origem_sistema IS NOT NULL)`),
 	foreignKey({
 			columns: [table.tenantId],
 			foreignColumns: [tenant.id],
@@ -288,7 +288,7 @@ export const usuario = pgTable("usuario", {
 	desativadoEm: timestamp("desativado_em", { withTimezone: true, mode: 'string' }),
 	criadoEm: timestamp("criado_em", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 }, (table) => [
-	uniqueIndex("usuario_profissional_uk").using("btree", table.tenantId.asc().nullsLast().op("uuid_ops"), table.profissionalId.asc().nullsLast().op("uuid_ops")).where(sql`(profissional_id IS NOT NULL)`),
+	uniqueIndex("usuario_profissional_uk").using("btree", table.tenantId.asc().nullsLast(), table.profissionalId.asc().nullsLast()).where(sql`(profissional_id IS NOT NULL)`),
 	foreignKey({
 			columns: [table.tenantId],
 			foreignColumns: [tenant.id],
@@ -326,7 +326,7 @@ export const regraConfigTenant = pgTable("regra_config_tenant", {
 	usuarioId: uuid("usuario_id").notNull(),
 	criadoEm: timestamp("criado_em", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 }, (table) => [
-	index("regra_config_tenant_ix").using("btree", table.tenantId.asc().nullsLast().op("date_ops"), table.regraCodigo.asc().nullsLast().op("uuid_ops"), table.vigenteDe.asc().nullsLast().op("uuid_ops")),
+	index("regra_config_tenant_ix").using("btree", table.tenantId.asc().nullsLast(), table.regraCodigo.asc().nullsLast(), table.vigenteDe.asc().nullsLast()),
 	foreignKey({
 			columns: [table.tenantId],
 			foreignColumns: [tenant.id],
@@ -352,9 +352,9 @@ export const pacienteCns = pgTable("paciente_cns", {
 	motivoDesativacao: text("motivo_desativacao"),
 	criadoEm: timestamp("criado_em", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 }, (table) => [
-	uniqueIndex("paciente_cns_numero_uk").using("btree", table.tenantId.asc().nullsLast().op("bpchar_ops"), table.cns.asc().nullsLast().op("bpchar_ops")).where(sql`(desativado_em IS NULL)`),
-	index("paciente_cns_paciente_ix").using("btree", table.tenantId.asc().nullsLast().op("uuid_ops"), table.pacienteId.asc().nullsLast().op("uuid_ops")),
-	uniqueIndex("paciente_cns_principal_uk").using("btree", table.tenantId.asc().nullsLast().op("uuid_ops"), table.pacienteId.asc().nullsLast().op("uuid_ops")).where(sql`principal`),
+	uniqueIndex("paciente_cns_numero_uk").using("btree", table.tenantId.asc().nullsLast(), table.cns.asc().nullsLast()).where(sql`(desativado_em IS NULL)`),
+	index("paciente_cns_paciente_ix").using("btree", table.tenantId.asc().nullsLast(), table.pacienteId.asc().nullsLast()),
+	uniqueIndex("paciente_cns_principal_uk").using("btree", table.tenantId.asc().nullsLast(), table.pacienteId.asc().nullsLast()).where(sql`principal`),
 	foreignKey({
 			columns: [table.tenantId],
 			foreignColumns: [tenant.id],
@@ -385,7 +385,7 @@ export const regra = pgTable("regra", {
 	correcao: text(),
 	criadoEm: timestamp("criado_em", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 }, (table) => [
-	index("regra_contexto_ix").using("btree", table.contexto.asc().nullsLast().op("text_ops"), table.vigenteDe.asc().nullsLast().op("date_ops")),
+	index("regra_contexto_ix").using("btree", table.contexto.asc().nullsLast(), table.vigenteDe.asc().nullsLast()),
 	unique("regra_codigo_versao_key").on(table.codigo, table.versao),
 	check("regra_codigo_check", sql`codigo ~ '^[a-z0-9_.]+$'::text`),
 	check("regra_versao_check", sql`versao > 0`),
@@ -408,7 +408,7 @@ export const avaliacaoRegra = pgTable("avaliacao_regra", {
 	usuarioId: uuid("usuario_id").notNull(),
 	avaliadoEm: timestamp("avaliado_em", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 }, (table) => [
-	index("avaliacao_regra_alvo_ix").using("btree", table.tenantId.asc().nullsLast().op("text_ops"), table.alvoTipo.asc().nullsLast().op("uuid_ops"), table.alvoId.asc().nullsLast().op("text_ops"), table.avaliadoEm.desc().nullsFirst().op("uuid_ops")),
+	index("avaliacao_regra_alvo_ix").using("btree", table.tenantId.asc().nullsLast(), table.alvoTipo.asc().nullsLast(), table.alvoId.asc().nullsLast(), table.avaliadoEm.desc().nullsFirst()),
 	foreignKey({
 			columns: [table.tenantId],
 			foreignColumns: [tenant.id],

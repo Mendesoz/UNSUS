@@ -19,6 +19,10 @@ let schema = readFileSync(`${saida}/schema.ts`, 'utf8').replace(
 if (schema.includes('bytea(')) {
   schema = schema.replace(/^/, "import { bytea } from '../tipos.js';\n");
 }
+// O pull troca a ordem das classes de operador dos índices (.op("...")) de
+// uma execução para outra, e isso quebra a conferência do CI. Elas não
+// servem às consultas, e quem manda no índice é a migração: saem daqui.
+schema = schema.replace(/\.op\("\w+"\)/g, '');
 // Qualquer outro tipo desconhecido precisa ser tratado aqui, não ignorado
 if (/TODO|unknown\(/.test(schema)) {
   console.error('  o pull gerou tipos desconhecidos; trate em scripts/gerar-tipos.mjs:');
