@@ -380,7 +380,7 @@ O maior risco não é técnico, e sim contratual. Você trabalha numa empresa qu
 | Mercado de clínicas lotado | Diferencial claro: compatível com o SUS, importa o sistema anterior sem perder histórico, exportação garantida |
 | Venda pública lenta (licitação, Lei 14.133) | As clínicas sustentam a receita enquanto o produto municipal amadurece; preparar CNPJ, atestados de capacidade técnica e prova de conceito |
 | Concorrer com o PEC e-SUS gratuito | Vender o que o PEC não entrega: nuvem centralizada, gestão, integrações, migração sem perda, suporte |
-| Migração depende do fornecedor anterior | A proposta exige que o cliente garanta o acesso aos dados antigos; importadores testados com bases reais anonimizadas |
+| Migração depende do fornecedor anterior | A proposta exige que o cliente garanta o acesso aos dados antigos; importadores testados com dados sintéticos no formato do sistema de origem, e a migração real conferida por relatório de conciliação (D30) |
 | Escopo grande demais para uma pessoa | Fase 3 só com equipe; até lá, recusar customizações fora do roadmap |
 | UBS rural com internet instável | Tela da UBS só online; a queda de internet é coberta por registro tardio de até 7 dias; offline só no app do ACS |
 | Responsabilidade por falha em sistema clínico | Termos de uso, SLA claro, seguro de responsabilidade civil profissional |
