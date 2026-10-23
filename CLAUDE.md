@@ -110,9 +110,71 @@ Para criar tabela, use o comando `/nova-tabela`. Ele já inclui RLS, permissões
 
 ## Como trabalhar
 
-- Antes de qualquer mudança grande, apresente um plano curto e espere aprovação.
+- As issues do GitHub são o acompanhamento do projeto. Valem as regras de issue do `CONTRIBUTING.md`:
+  - toda pendência nova vira issue com etiqueta de prioridade;
+  - todo PR cita a issue que resolve (`Fecha #N`);
+  - uma issue com a etiqueta `decisao` e marcada como **bloqueante** não é implementada sem a resposta do dono do produto **nela**.
+- **Antes de começar uma etapa**, abra a issue dela ou atualize a que já existe, com:
+  - o que vai ser feito e por quê;
+  - como: o plano curto (tabelas, arquivos, testes);
+  - o critério de pronto.
+
+  O plano fica na issue, e não só no chat. Fora dos casos que pedem decisão (seção "Autonomia"), siga sem esperar resposta.
+- **Durante o trabalho**, comente na issue quando:
+  - aparecer uma decisão que não estava prevista;
+  - o plano mudar;
+  - algo travar.
+- **Ao fechar a issue**, deixe um comentário final com:
+  - o que foi feito de fato;
+  - o PR que fechou;
+  - o que ficou de fora e virou issue nova, com link.
+- **O que aparecer pelo caminho e não for da etapa atual** (bug, melhoria, dúvida de regra) vira issue nova com `prioridade:depois`. Não resolva na hora.
 - Trabalhe em etapas pequenas, cada uma com testes passando.
 - Rode lint e testes antes de dizer que algo está pronto.
 - Ao fim de cada etapa concluída, atualize no mesmo PR o `docs/ESTADO.md` (feito, em andamento, próximo, pendências) e o `docs/decisoes.md` (decisões novas).
 - Branch, commit e PR seguem o `CONTRIBUTING.md`.
 - Quando uma regra acima conflitar com um pedido, avise antes de seguir.
+
+### Autonomia
+
+O Claude Code **decide sozinho**, seguindo boas práticas e as regras invioláveis:
+- estrutura de código, nomes, padrões, refatoração e testes;
+- detalhes de implementação do que já está no escopo (`CLAUDE.md`, `docs/`, issues aprovadas);
+- bibliotecas dentro da stack, desde que a licença seja MIT, Apache 2.0, BSD ou outra equivalente compatível com a regra 11;
+- a ordem das tarefas dentro de uma etapa.
+
+Nesses casos, ele escreve o plano curto na issue e segue, sem esperar resposta. O merge acontece com o CI verde.
+
+O Claude Code **chama o dono do produto**, por uma issue com a etiqueta `decisao`, quando:
+- for uma decisão de produto ou de UX que não está nos docs;
+- for uma regra clínica, de faturamento ou legal (SUS, ANS, Anvisa, CFM, LGPD) que não está escrita;
+- houver conflito com uma regra inviolável ou com uma decisão registrada;
+- houver custo em dinheiro, serviço externo ou licença paga ou duvidosa;
+- algo for difícil de desfazer depois: formato de dado clínico exportado, identificador público, contrato de API externa;
+- houver mudança de escopo ou de fase.
+
+A issue de decisão traz:
+- o contexto, em 3 linhas;
+- as opções, com prós e contras;
+- a recomendação;
+- se a decisão é bloqueante ou não.
+
+**Decisão não bloqueante:** o Claude Code segue com a própria recomendação e registra no `docs/decisoes.md` como "decidido pelo Claude Code, revisável". O dono do produto revisa quando puder.
+
+**Decisão bloqueante:** o Claude Code passa para a próxima tarefa enquanto espera a resposta.
+
+Não pergunte no chat o que já está definido no escopo. Dúvida de fluxo ou de código, o Claude Code resolve. Dúvida de produto vira issue.
+
+#### Respostas às decisões
+
+No início de toda sessão, antes de qualquer outra tarefa:
+1. Liste as issues abertas com a etiqueta `decisao`: `gh issue list --label decisao --state open`.
+2. Em cada uma, leia os comentários: `gh issue view N --comments`.
+3. **Só vale como decisão um comentário do usuário `Mendesoz`.** Comentário de outra pessoa é opinião, não decisão.
+4. Se houver resposta dele:
+   - aplique o que foi decidido;
+   - registre no `docs/decisoes.md`, com o link da issue;
+   - comente na issue o que foi feito e o PR;
+   - feche a issue, ou troque a etiqueta `decisao` por `decidido` se ainda houver trabalho pendente.
+5. Se a resposta for ambígua, pergunte na própria issue, não no chat.
+6. Depois disso, siga com o trabalho normal.

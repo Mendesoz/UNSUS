@@ -1,0 +1,81 @@
+name: Decisão
+description: Pergunta de produto, de regra, de custo ou de escopo que só o dono do produto responde
+labels: ["decisao"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Uma decisão **bloqueante** não é implementada antes da resposta do dono do produto **nesta issue**. Uma não bloqueante segue a recomendação e fica registrada no `docs/decisoes.md` como "decidido pelo Claude Code, revisável". Veja a seção "Autonomia" do `CLAUDE.md`.
+  - type: markdown
+    attributes:
+      value: |
+        > ⚠️ **Nunca cole dado real de paciente, print de sistema em produção nem segredo numa issue.** Use só dados sintéticos.
+  - type: textarea
+    id: contexto
+    attributes:
+      label: Contexto
+      description: Em até 3 linhas. O que motiva a pergunta (regra, manual, decisão anterior).
+    validations:
+      required: true
+  - type: textarea
+    id: opcoes
+    attributes:
+      label: Opções
+      description: Cada opção com prós e contras.
+      placeholder: |
+        **A.** ...
+        - prós: ...
+        - contras: ...
+    validations:
+      required: true
+  - type: textarea
+    id: recomendacao
+    attributes:
+      label: Recomendação
+      description: A opção recomendada e por quê.
+    validations:
+      required: true
+  - type: dropdown
+    id: bloqueante
+    attributes:
+      label: Bloqueante?
+      options:
+        - Sim, o trabalho dependente espera a resposta
+        - Não, segue com a recomendação e é revisável
+    validations:
+      required: true
+  - type: textarea
+    id: pronto
+    attributes:
+      label: Critério de pronto
+      placeholder: |
+        - [ ] Resposta do dono do produto nesta issue (ou recomendação aplicada, se não bloqueante)
+        - [ ] Decisão registrada no docs/decisoes.md
+    validations:
+      required: true
+  - type: dropdown
+    id: fase
+    attributes:
+      label: Fase
+      options:
+        - fase-1 (Clínica)
+        - fase-2 (Atenção Básica)
+        - fase-3 (Hospitalar)
+        - Sem fase (infra, doc, ideia)
+    validations:
+      required: true
+  - type: dropdown
+    id: modulo
+    attributes:
+      label: Módulo
+      multiple: true
+      options:
+        - auditoria
+        - cidadao
+        - clinico
+        - nucleo
+        - portabilidade
+        - terminologia
+        - Fora da API (banco, web, infra, docs)
+    validations:
+      required: true

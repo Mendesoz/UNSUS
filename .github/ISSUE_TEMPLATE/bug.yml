@@ -1,0 +1,58 @@
+name: Bug
+description: Algo que não funciona como deveria
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        > ⚠️ **Nunca cole dado real de paciente, print de sistema em produção nem segredo numa issue.** Use só dados sintéticos.
+  - type: textarea
+    id: contexto
+    attributes:
+      label: Contexto
+      description: O que acontece, o que deveria acontecer e como reproduzir, com dados sintéticos. Cole a mensagem de erro, se houver.
+    validations:
+      required: true
+  - type: textarea
+    id: o-que-fazer
+    attributes:
+      label: O que fazer
+      description: A correção proposta, se já houver uma, e o teste que prova o bug antes de corrigir.
+    validations:
+      required: true
+  - type: textarea
+    id: pronto
+    attributes:
+      label: Critério de pronto
+      placeholder: |
+        - [ ] Teste que reproduz o bug, falhando antes e passando depois
+        - [ ] make check verde
+    validations:
+      required: true
+  - type: dropdown
+    id: fase
+    attributes:
+      label: Fase
+      options:
+        - fase-1 (Clínica)
+        - fase-2 (Atenção Básica)
+        - fase-3 (Hospitalar)
+        - Sem fase (infra, doc, ideia)
+    validations:
+      required: true
+  - type: dropdown
+    id: modulo
+    attributes:
+      label: Módulo
+      description: Módulo da API afetado. Escolha mais de um se precisar.
+      multiple: true
+      options:
+        - auditoria
+        - cidadao
+        - clinico
+        - nucleo
+        - portabilidade
+        - terminologia
+        - Fora da API (banco, web, infra, docs)
+    validations:
+      required: true

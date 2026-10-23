@@ -50,4 +50,4 @@ Chegou agora no projeto? Comece pelo [`docs/ONBOARDING.md`](docs/ONBOARDING.md).
 | `packages/` | Código compartilhado: `dominio` (CPF, CNS, JSON canônico) e `db` (acesso ao banco com `comTenant`) |
 | `.claude/` | Permissões, hooks, o comando `/nova-tabela` e a skill `frontend-design` (D22) do Claude Code |
 | `.githooks/` | Barreiras do commit (segredos e migrações antigas) e do push (nada direto na `main`) |
-| `.github/` | CI e Dependabot |
+| `.github/` | CI, Dependabot e modelos de issue |
