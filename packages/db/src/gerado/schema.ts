@@ -113,7 +113,7 @@ export const paciente = pgTable("paciente", {
 	criadoEm: timestamp("criado_em", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 }, (table) => [
 	uniqueIndex("paciente_cpf_uk").using("btree", table.tenantId.asc().nullsLast().op("bpchar_ops"), table.cpf.asc().nullsLast().op("bpchar_ops")).where(sql`(cpf IS NOT NULL)`),
-	uniqueIndex("paciente_origem_uk").using("btree", table.tenantId.asc().nullsLast().op("uuid_ops"), table.origemSistema.asc().nullsLast().op("uuid_ops"), table.origemId.asc().nullsLast().op("text_ops")).where(sql`(origem_sistema IS NOT NULL)`),
+	uniqueIndex("paciente_origem_uk").using("btree", table.tenantId.asc().nullsLast().op("uuid_ops"), table.origemSistema.asc().nullsLast().op("text_ops"), table.origemId.asc().nullsLast().op("text_ops")).where(sql`(origem_sistema IS NOT NULL)`),
 	foreignKey({
 			columns: [table.tenantId],
 			foreignColumns: [tenant.id],
@@ -205,7 +205,7 @@ export const registroClinico = pgTable("registro_clinico", {
 	criadoEm: timestamp("criado_em", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 }, (table) => [
 	uniqueIndex("registro_clinico_substitui_uk").using("btree", table.substituiId.asc().nullsLast().op("uuid_ops")).where(sql`(substitui_id IS NOT NULL)`),
-	uniqueIndex("registro_origem_uk").using("btree", table.tenantId.asc().nullsLast().op("uuid_ops"), table.origemSistema.asc().nullsLast().op("text_ops"), table.origemId.asc().nullsLast().op("uuid_ops")).where(sql`(origem_sistema IS NOT NULL)`),
+	uniqueIndex("registro_origem_uk").using("btree", table.tenantId.asc().nullsLast().op("uuid_ops"), table.origemSistema.asc().nullsLast().op("uuid_ops"), table.origemId.asc().nullsLast().op("uuid_ops")).where(sql`(origem_sistema IS NOT NULL)`),
 	foreignKey({
 			columns: [table.tenantId],
 			foreignColumns: [tenant.id],
@@ -317,6 +317,29 @@ export const tenant = pgTable("tenant", {
 	check("tenant_tipo_check", sql`tipo = ANY (ARRAY['municipio'::text, 'clinica'::text, 'hospital'::text])`),
 ]);
 
+export const regraConfigTenant = pgTable("regra_config_tenant", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	tenantId: uuid("tenant_id").notNull(),
+	regraCodigo: text("regra_codigo").notNull(),
+	ligada: boolean().notNull(),
+	vigenteDe: date("vigente_de").notNull(),
+	usuarioId: uuid("usuario_id").notNull(),
+	criadoEm: timestamp("criado_em", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	index("regra_config_tenant_ix").using("btree", table.tenantId.asc().nullsLast().op("date_ops"), table.regraCodigo.asc().nullsLast().op("uuid_ops"), table.vigenteDe.asc().nullsLast().op("uuid_ops")),
+	foreignKey({
+			columns: [table.tenantId],
+			foreignColumns: [tenant.id],
+			name: "regra_config_tenant_tenant_id_fkey"
+		}),
+	foreignKey({
+			columns: [table.tenantId, table.usuarioId],
+			foreignColumns: [usuario.id, usuario.tenantId],
+			name: "regra_config_tenant_tenant_id_usuario_id_fkey"
+		}),
+	pgPolicy("isolamento_tenant", { as: "permissive", for: "all", to: ["public"], using: sql`(tenant_id = (current_setting('app.tenant_id'::text))::uuid)`, withCheck: sql`(tenant_id = (current_setting('app.tenant_id'::text))::uuid)`  }),
+]);
+
 export const pacienteCns = pgTable("paciente_cns", {
 	id: uuid().defaultRandom().primaryKey().notNull(),
 	tenantId: uuid("tenant_id").notNull(),
@@ -347,6 +370,60 @@ export const pacienteCns = pgTable("paciente_cns", {
 	check("paciente_cns_check1", sql`(desativado_em IS NULL) OR (NOT principal)`),
 ]);
 
+export const regra = pgTable("regra", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	codigo: text().notNull(),
+	versao: integer().notNull(),
+	contexto: text().notNull(),
+	nivel: text().notNull(),
+	severidade: text().notNull(),
+	destino: text(),
+	vigenteDe: date("vigente_de").notNull(),
+	vigenteAte: date("vigente_ate"),
+	condicao: jsonb().notNull(),
+	mensagem: text().notNull(),
+	correcao: text(),
+	criadoEm: timestamp("criado_em", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	index("regra_contexto_ix").using("btree", table.contexto.asc().nullsLast().op("text_ops"), table.vigenteDe.asc().nullsLast().op("date_ops")),
+	unique("regra_codigo_versao_key").on(table.codigo, table.versao),
+	check("regra_codigo_check", sql`codigo ~ '^[a-z0-9_.]+$'::text`),
+	check("regra_versao_check", sql`versao > 0`),
+	check("regra_contexto_check", sql`contexto = ANY (ARRAY['finalizar_atendimento'::text, 'emitir_documento'::text, 'enviar_tiss'::text])`),
+	check("regra_nivel_check", sql`nivel = ANY (ARRAY['lei'::text, 'destino'::text, 'padrao'::text, 'opcional'::text])`),
+	check("regra_severidade_check", sql`severidade = ANY (ARRAY['trava'::text, 'aviso'::text])`),
+	check("regra_vigencia_ck", sql`(vigente_ate IS NULL) OR (vigente_ate >= vigente_de)`),
+	check("regra_nivel_severidade_ck", sql`((nivel = 'lei'::text) AND (severidade = 'trava'::text)) OR ((nivel = 'destino'::text) AND (severidade = 'aviso'::text)) OR (nivel = ANY (ARRAY['padrao'::text, 'opcional'::text]))`),
+	check("regra_mensagem_clinica_ck", sql`(mensagem !~ 'R\$'::text) AND (mensagem !~ '\mC[1-7]\M'::text) AND (COALESCE(correcao, ''::text) !~ 'R\$'::text) AND (COALESCE(correcao, ''::text) !~ '\mC[1-7]\M'::text)`),
+]);
+
+export const avaliacaoRegra = pgTable("avaliacao_regra", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	tenantId: uuid("tenant_id").notNull(),
+	contexto: text().notNull(),
+	alvoTipo: text("alvo_tipo").notNull(),
+	alvoId: uuid("alvo_id").notNull(),
+	dataFato: date("data_fato").notNull(),
+	resultado: text().notNull(),
+	usuarioId: uuid("usuario_id").notNull(),
+	avaliadoEm: timestamp("avaliado_em", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	index("avaliacao_regra_alvo_ix").using("btree", table.tenantId.asc().nullsLast().op("text_ops"), table.alvoTipo.asc().nullsLast().op("uuid_ops"), table.alvoId.asc().nullsLast().op("text_ops"), table.avaliadoEm.desc().nullsFirst().op("uuid_ops")),
+	foreignKey({
+			columns: [table.tenantId],
+			foreignColumns: [tenant.id],
+			name: "avaliacao_regra_tenant_id_fkey"
+		}),
+	foreignKey({
+			columns: [table.tenantId, table.usuarioId],
+			foreignColumns: [usuario.id, usuario.tenantId],
+			name: "avaliacao_regra_tenant_id_usuario_id_fkey"
+		}),
+	unique("avaliacao_regra_tenant_id_id_key").on(table.id, table.tenantId),
+	pgPolicy("isolamento_tenant", { as: "permissive", for: "all", to: ["public"], using: sql`(tenant_id = (current_setting('app.tenant_id'::text))::uuid)`, withCheck: sql`(tenant_id = (current_setting('app.tenant_id'::text))::uuid)`  }),
+	check("avaliacao_regra_resultado_check", sql`resultado = ANY (ARRAY['liberado'::text, 'travado'::text])`),
+]);
+
 export const registroCodigo = pgTable("registro_codigo", {
 	tenantId: uuid("tenant_id").notNull(),
 	registroId: uuid("registro_id").notNull(),
@@ -366,6 +443,32 @@ export const registroCodigo = pgTable("registro_codigo", {
 	primaryKey({ columns: [table.registroId, table.sistema, table.codigo], name: "registro_codigo_pkey"}),
 	pgPolicy("isolamento_tenant", { as: "permissive", for: "all", to: ["public"], using: sql`(tenant_id = (current_setting('app.tenant_id'::text))::uuid)`, withCheck: sql`(tenant_id = (current_setting('app.tenant_id'::text))::uuid)`  }),
 	check("registro_codigo_sistema_check", sql`sistema = ANY (ARRAY['CID10'::text, 'CIAP2'::text, 'SIGTAP'::text])`),
+]);
+
+export const avaliacaoRegraItem = pgTable("avaliacao_regra_item", {
+	tenantId: uuid("tenant_id").notNull(),
+	avaliacaoId: uuid("avaliacao_id").notNull(),
+	regraId: uuid("regra_id").notNull(),
+	severidade: text().notNull(),
+}, (table) => [
+	foreignKey({
+			columns: [table.tenantId],
+			foreignColumns: [tenant.id],
+			name: "avaliacao_regra_item_tenant_id_fkey"
+		}),
+	foreignKey({
+			columns: [table.regraId],
+			foreignColumns: [regra.id],
+			name: "avaliacao_regra_item_regra_id_fkey"
+		}),
+	foreignKey({
+			columns: [table.tenantId, table.avaliacaoId],
+			foreignColumns: [avaliacaoRegra.id, avaliacaoRegra.tenantId],
+			name: "avaliacao_regra_item_tenant_id_avaliacao_id_fkey"
+		}),
+	primaryKey({ columns: [table.tenantId, table.avaliacaoId, table.regraId], name: "avaliacao_regra_item_pkey"}),
+	pgPolicy("isolamento_tenant", { as: "permissive", for: "all", to: ["public"], using: sql`(tenant_id = (current_setting('app.tenant_id'::text))::uuid)`, withCheck: sql`(tenant_id = (current_setting('app.tenant_id'::text))::uuid)`  }),
+	check("avaliacao_regra_item_severidade_check", sql`severidade = ANY (ARRAY['trava'::text, 'aviso'::text])`),
 ]);
 
 export const terminologia = pgTable("terminologia", {

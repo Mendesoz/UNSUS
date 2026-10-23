@@ -8,7 +8,7 @@ EXEC := $(DC) exec -T db
 export POSTGRES_USER POSTGRES_PASSWORD POSTGRES_DB POSTGRES_PORT PEP_APP_PASSWORD KEYCLOAK_ADMIN KEYCLOAK_ADMIN_PASSWORD
 
 .DEFAULT_GOAL := ajuda
-.PHONY: ajuda setup dev up down db-migrate db-seed db-reset db-test db-tipos terminologia api psql teste check logs
+.PHONY: ajuda setup dev up down db-migrate db-seed db-reset db-test db-tipos terminologia regras api psql teste check logs
 
 ajuda: ## Mostra esta lista
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-12s %s\n", $$1, $$2}'
@@ -16,7 +16,7 @@ ajuda: ## Mostra esta lista
 setup: ## Primeira vez: cria o .env, liga os hooks do git e baixa as imagens
 	@sh scripts/setup.sh
 
-dev: up db-migrate db-seed ## Sobe tudo, aplica migrações e carrega dados sintéticos
+dev: up db-migrate regras db-seed ## Sobe tudo, aplica migrações e carrega dados sintéticos
 	@echo "  ambiente pronto: Postgres :5432, Keycloak :8080, Redis :6379, validador FHIR :3500"
 
 up: ## Sobe os containers e espera ficarem saudáveis
@@ -48,6 +48,10 @@ terminologia: ## Carrega uma tabela oficial. Ex.: make terminologia SISTEMA=CBO 
 	@test -n "$(SISTEMA)" && test -n "$(ARQUIVOS)" || { echo "  informe SISTEMA (CID10, CIAP2, CBO, SIGTAP) e ARQUIVOS; veja data/terminologias/LEIA-ME.md" >&2; exit 2; }
 	@pnpm -s --filter @pep/terminologias build >/dev/null
 	@node packages/terminologias/dist/cli.js $(SISTEMA) $(if $(VIGENTE_DE),--vigente-de $(VIGENTE_DE)) "$(ARQUIVOS)"
+
+regras: ## Carrega as regras com vigência de data/regras/*.json (veja data/regras/LEIA-ME.md)
+	@pnpm -s --filter @pep/regras build >/dev/null
+	@node packages/regras/dist/cli.js $(wildcard data/regras/*.json)
 
 api: ## Compila e sobe a API local na porta 3001 (precisa do make dev)
 	@pnpm -s turbo run build --filter=@pep/api --output-logs=errors-only
