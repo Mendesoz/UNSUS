@@ -584,6 +584,26 @@ Se o custo da tabela for alto no momento de implementar, entra primeiro o campo 
 
 **O que muda:** nada no modelo. A severidade fica em cada regra, então a opção "o gestor escolhe a severidade" pode entrar depois sem migração.
 
+### D32 — Orientação de indicadores no atendimento
+
+**Data:** 2026-11-25. Aprovado pelo dono do produto em [#48](https://github.com/Mendesoz/UNSUS/issues/48#issuecomment-7170626820).
+
+**Decisão:** apresentar durante o atendimento os indicadores aplicáveis ao paciente, explicando finalidade, pendência e onde registrar, conforme atribuições profissionais. Aproveitar registros existentes; nunca induzir registro de procedimento não realizado. A produção não bloqueia o atendimento (D26 e D31).
+
+**O que muda:** orientação contextual e painel gestor compartilham regras versionadas por vigência e fonte oficial. Distinguir estimativa local de resultado oficial; preservar sigilo e auditoria. Na Fase 1 preparar a interface; regras específicas da APS entram na Fase 2 após validação oficial. A identificação do indicador fica em metadados de orientação, não nas mensagens de pré-crítica proibidas pelo motor atual.
+
+### D33 — Primeiro provedor de certificado
+
+**Data:** 2026-11-25. [#34](https://github.com/Mendesoz/UNSUS/issues/34#issuecomment-7170625453).
+
+**Decisão:** NeoID da Serpro como primeira integração, mantendo interface independente de provedor. Contratação, autorização por turno, validade jurídica e capacidades técnicas ainda precisam de confirmação antes de produção.
+
+### D34 — Aplicativo instalável do ACS
+
+**Data:** 2026-11-25. [#45](https://github.com/Mendesoz/UNSUS/issues/45#issuecomment-7170626117).
+
+**Decisão:** aplicativo instalável com registro de visitas e envio ao servidor. Na Fase 2, prototipar armazenamento local protegido, sincronização idempotente e resolução de conflitos. React Native é recomendação técnica, ainda não escolha definitiva.
+
 ## Decisões técnicas da Fase 1
 
 - **PDF dos documentos clínicos (2026-10-23, [#61](https://github.com/Mendesoz/UNSUS/issues/61)):** Typst, com licença Apache 2.0, rodando no servidor. Os motivos:
