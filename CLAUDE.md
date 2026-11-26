@@ -114,7 +114,7 @@ Para criar tabela, use o comando `/nova-tabela`. Ele já inclui RLS, permissões
 
 - As issues do GitHub são o acompanhamento do projeto. Valem as regras de issue do `CONTRIBUTING.md`:
   - toda pendência nova vira issue com etiqueta de prioridade;
-  - todo PR cita a issue que resolve (`Fecha #N`);
+  - todo PR cita a issue que resolve (`Fecha #N (Closes #N)`: o GitHub só fecha a issue no merge com a palavra em inglês);
   - uma issue com a etiqueta `decisao` e marcada como **bloqueante** não é implementada sem a resposta do dono do produto **nela**.
 - **Antes de começar uma etapa**, abra a issue dela ou atualize a que já existe, com:
   - o que vai ser feito e por quê;
@@ -173,10 +173,24 @@ No início de toda sessão, antes de qualquer outra tarefa:
 1. Liste as issues abertas com a etiqueta `decisao`: `gh issue list --label decisao --state open`.
 2. Em cada uma, leia os comentários: `gh issue view N --comments`.
 3. **Só vale como decisão um comentário do usuário `Mendesoz`.** Comentário de outra pessoa é opinião, não decisão.
+   - O `gh` comenta com a mesma conta. Por isso todo comentário e toda issue do Claude Code começam com "🤖 **Claude Code**", e esses não contam como decisão.
 4. Se houver resposta dele:
    - aplique o que foi decidido;
    - registre no `docs/decisoes.md`, com o link da issue;
    - comente na issue o que foi feito e o PR;
    - feche a issue, ou troque a etiqueta `decisao` por `decidido` se ainda houver trabalho pendente.
 5. Se a resposta for ambígua, pergunte na própria issue, não no chat.
-6. Depois disso, siga com o trabalho normal.
+6. Confira se alguma issue já resolvida ficou aberta e feche (veja "Fechamento de issues").
+7. Depois disso, siga com o trabalho normal.
+
+#### Fechamento de issues
+
+O Claude Code fecha as issues, não o dono do produto. O que não depende dele, o Claude Code abre, resolve e fecha sozinho. O que depende dele fica aberto com a etiqueta `decisao` até a resposta na issue.
+- **Issue resolvida por PR:** a descrição do PR traz `Fecha #N (Closes #N)`, e o merge fecha a issue.
+- **Issue resolvida sem PR** (decisão registrada, documentação, investigação): fecha com `gh issue close N`, com um comentário final.
+- **Antes de fechar**, comente:
+  - o que foi feito;
+  - o PR, se houver;
+  - o que ficou de fora, com link para a issue nova.
+- **Issue com a etiqueta `decisao`** só fecha depois que a resposta do dono do produto for aplicada.
+- **Issue que deixou de fazer sentido:** fecha como *not planned* (`gh issue close N --reason "not planned"`) e explica o motivo.
