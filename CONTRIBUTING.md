@@ -76,7 +76,7 @@ As issues são o acompanhamento do projeto: o que existe para fazer, o que está
    - se a etapa estiver concluída, atualize o `docs/ESTADO.md`;
    - se surgiu decisão nova, registre no `docs/decisoes.md`;
    - se mudou comando, pasta, serviço ou módulo, atualize o `docs/ONBOARDING.md`.
-2. **A descrição do PR** diz o que entra, como foi testado e quais decisões cobre. Ela cita a issue que resolve, com `Fecha #N`.
+2. **A descrição do PR** diz o que entra, como foi testado e quais decisões cobre. Ela cita a issue que resolve, com `Fecha #N (Closes #N)`: o GitHub só fecha a issue no merge com a palavra em inglês.
 3. **O CI precisa passar nos cinco jobs:**
    - Banco (migrações e testes);
    - Migrações antigas não mudam;
