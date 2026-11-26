@@ -78,7 +78,7 @@ Em todas as rotas:
 ### Documentação
 
 - `docs/ONBOARDING.md`: guia para quem chega, conferido pelo CI.
-- `docs/decisoes.md`: decisões D1 a D31.
+- `docs/decisoes.md`: decisões D1 a D42.
 - `docs/documentos-clinicos.md`: desenho dos documentos clínicos.
 - `docs/principios-produto.md`: princípios de UI e UX para toda tela clínica.
 - `docs/arquitetura.md`, `docs/producao-indicadores.md` e `docs/regras-backoffice.md`.
@@ -127,12 +127,11 @@ O roteiro da Fase 1 está nas issues ([`fase-1`](https://github.com/Mendesoz/UNS
 
 ### Decisões
 
-As decisões em aberto são as issues com a etiqueta [`decisao`](https://github.com/Mendesoz/UNSUS/issues?q=is%3Aopen+label%3Adecisao). Cada uma traz as opções, a recomendação e se é bloqueante. As não bloqueantes já seguem a recomendação, registradas no `docs/decisoes.md` como "decidido pelo Claude Code, revisável" (D26 a D30).
+As decisões em aberto são as issues com a etiqueta [`decisao`](https://github.com/Mendesoz/UNSUS/issues?q=is%3Aopen+label%3Adecisao). Cada uma traz as opções, a recomendação e se é bloqueante.
 
-**As bloqueantes hoje:**
-- sigilo ([#30](https://github.com/Mendesoz/UNSUS/issues/30));
-- base de medicamentos ([#31](https://github.com/Mendesoz/UNSUS/issues/31));
-- provedores de certificado ([#34](https://github.com/Mendesoz/UNSUS/issues/34));
-- acesso público ao documento ([#35](https://github.com/Mendesoz/UNSUS/issues/35));
-- sistema de origem do importador ([#40](https://github.com/Mendesoz/UNSUS/issues/40));
-- e, antes do primeiro cliente, armazenamento ([#36](https://github.com/Mendesoz/UNSUS/issues/36)) e produção ([#37](https://github.com/Mendesoz/UNSUS/issues/37)).
+Em 2026-11-25 o dono do produto respondeu as demais (D32 a D42) e confirmou as revisáveis D26, D27, D29, D30 e D31. Essas issues ficam abertas com a etiqueta `decidido` até a implementação. Seguem esperando resposta:
+- assinatura com autorização por turno ([#33](https://github.com/Mendesoz/UNSUS/issues/33)), revisável, já seguida na D28;
+- licença da CIAP-2 ([#42](https://github.com/Mendesoz/UNSUS/issues/42)), da Fase 2;
+- nome comercial e domínio ([#44](https://github.com/Mendesoz/UNSUS/issues/44)).
+
+Ainda pendem validação antes de produção: a receita impressa de controle especial (D27), a página pública (D37), a assinatura do paciente (D40) e o contrato do NeoID (D33).

@@ -404,7 +404,7 @@ Se o custo da tabela for alto no momento de implementar, entra primeiro o campo 
 
 **O que muda:**
 - Quando o sigilo for implementado, a leitura confere duas coisas: a permissão do usuário **e** a restrição do registro.
-- O registro clínico é imutável. Por isso, a forma de guardar a restrição será decidida nessa etapa: ela pode nascer com o registro ou ficar numa tabela à parte, com histórico.
+- O registro clínico é imutável. A forma de guardar a restrição foi decidida na D35: tabela à parte, com histórico.
 - O acesso negado pela restrição vai para o log de segurança.
 
 ### D22 — Skill frontend-design no repositório, com origem registrada
@@ -512,7 +512,7 @@ Se o custo da tabela for alto no momento de implementar, entra primeiro o campo 
 
 ### D26 — A lei trava, a regra de destino avisa
 
-**Data:** 2026-10-23. **Decidido pelo Claude Code, revisável** em [#29](https://github.com/Mendesoz/UNSUS/issues/29).
+**Data:** 2026-10-23. **Decidido pelo Claude Code, revisável** em [#29](https://github.com/Mendesoz/UNSUS/issues/29). **Confirmado pelo dono do produto** em 2026-11-25 ([#29](https://github.com/Mendesoz/UNSUS/issues/29#issuecomment-7167571680)).
 
 **Decisão:**
 - O nível 1 da D4 se divide em dois:
@@ -525,7 +525,7 @@ Se o custo da tabela for alto no momento de implementar, entra primeiro o campo 
 
 ### D27 — Antimicrobiano e controle especial impressos até o SNCR
 
-**Data:** 2026-10-23. **Decidido pelo Claude Code, revisável** em [#32](https://github.com/Mendesoz/UNSUS/issues/32).
+**Data:** 2026-10-23. **Decidido pelo Claude Code, revisável** em [#32](https://github.com/Mendesoz/UNSUS/issues/32). **Confirmado pelo dono do produto** em 2026-11-25 ([#32](https://github.com/Mendesoz/UNSUS/issues/32#issuecomment-7167572505)).
 
 **Decisão:**
 - Até a integração com o SNCR (#73), a receita de controle especial (RCE) e a de antimicrobiano (RET) saem **impressas em 2 vias com assinatura manual**.
@@ -552,7 +552,7 @@ Se o custo da tabela for alto no momento de implementar, entra primeiro o campo 
 
 ### D29 — Reimpressão é uma nova renderização, sem tocar no PDF assinado
 
-**Data:** 2026-10-23. **Decidido pelo Claude Code, revisável** em [#39](https://github.com/Mendesoz/UNSUS/issues/39).
+**Data:** 2026-10-23. **Decidido pelo Claude Code, revisável** em [#39](https://github.com/Mendesoz/UNSUS/issues/39). **Confirmado pelo dono do produto** em 2026-11-25 ([#39](https://github.com/Mendesoz/UNSUS/issues/39#issuecomment-7167557287)).
 
 **Decisão:**
 - A reimpressão de um documento assinado é uma nova renderização do mesmo conteúdo, marcada com "2ª via — reimpressão em DD/MM/AAAA" e sem assinatura própria.
@@ -562,7 +562,7 @@ Se o custo da tabela for alto no momento de implementar, entra primeiro o campo 
 
 ### D30 — Importador testado só com dados sintéticos
 
-**Data:** 2026-10-23. **Decidido pelo Claude Code, revisável** em [#41](https://github.com/Mendesoz/UNSUS/issues/41).
+**Data:** 2026-10-23. **Decidido pelo Claude Code, revisável** em [#41](https://github.com/Mendesoz/UNSUS/issues/41). **Confirmado pelo dono do produto** em 2026-11-25 ([#41](https://github.com/Mendesoz/UNSUS/issues/41#issuecomment-7167558889)).
 
 **Decisão:**
 - Vale a regra 10. Os testes do importador usam dados sintéticos no formato documentado do sistema de origem.
@@ -574,7 +574,7 @@ Se o custo da tabela for alto no momento de implementar, entra primeiro o campo 
 
 ### D31 — Regra de nível padrão ou opcional avisa, não trava
 
-**Data:** 2026-10-22. **Decidido pelo Claude Code, revisável** em [#89](https://github.com/Mendesoz/UNSUS/issues/89).
+**Data:** 2026-10-22. **Decidido pelo Claude Code, revisável** em [#89](https://github.com/Mendesoz/UNSUS/issues/89). **Confirmado pelo dono do produto** em 2026-11-25 ([#89](https://github.com/Mendesoz/UNSUS/issues/89#issuecomment-7167566987)).
 
 **Decisão:**
 - As regras dos níveis 2 (`padrao`) e 3 (`opcional`) da D4 nascem com severidade `aviso`. O gestor liga ou desliga o aviso a partir de uma data.
@@ -603,6 +603,81 @@ Se o custo da tabela for alto no momento de implementar, entra primeiro o campo 
 **Data:** 2026-11-25. [#45](https://github.com/Mendesoz/UNSUS/issues/45#issuecomment-7170626117).
 
 **Decisão:** aplicativo instalável com registro de visitas e envio ao servidor. Na Fase 2, prototipar armazenamento local protegido, sincronização idempotente e resolução de conflitos. React Native é recomendação técnica, ainda não escolha definitiva.
+
+### D35 — Sigilo em tabela à parte, append-only
+
+**Data:** 2026-11-25. Decidido pelo dono do produto em [#30](https://github.com/Mendesoz/UNSUS/issues/30#issuecomment-7167511702) (opção B).
+
+**Decisão:**
+- O sigilo fica na tabela `registro_sigilo`, append-only, com o histórico de marcar e desmarcar, quem fez e o motivo.
+- A marca pode nascer com o registro, gravada na mesma transação, ou entrar depois.
+- Problema, alergia e medicamento derivados de um registro sigiloso herdam o sigilo pelo registro de origem.
+
+**Por quê:** o registro clínico é imutável (regra 2), e o sigilo precisa poder ser marcado depois, com prova de quem mudou.
+
+**O que muda:** toda leitura de registro confere também a `registro_sigilo`. O resumo da Rede (#25) nunca leva registro sigiloso. Implementação e testes ainda pendentes.
+
+### D36 — Medicamentos pelas bases oficiais da Anvisa e da CMED
+
+**Data:** 2026-11-25. Decidido pelo dono do produto em [#31](https://github.com/Mendesoz/UNSUS/issues/31#issuecomment-7167541966) (opção A).
+
+**Decisão:**
+- A receita usa a lista DCB e os dados de registro da Anvisa e da CMED, carregados como terminologia com vigência (D20).
+- A primeira versão da receita sai sem aviso de interação.
+- Interações entram depois, com validação clínica e fonte de licença clara, em decisão própria.
+
+**Por quê:** fonte oficial e pública, sem custo nem dependência de fornecedor (regra 11).
+
+### D37 — Validação pública do documento com exposição mínima
+
+**Data:** 2026-11-25. Decidido pelo dono do produto em [#35](https://github.com/Mendesoz/UNSUS/issues/35#issuecomment-7167577000) (opção A).
+
+**Decisão:**
+- A página de validação mostra só a situação (válido, substituído, cancelado), o tipo, a data e o prescritor.
+- O PDF só abre com o código curto mais um dado de conferência, como a data de nascimento.
+- O token vale o mesmo prazo do documento.
+- O acesso público vai para uma tabela de log própria, com o token e o IP truncado.
+
+**Por quê:** o mínimo de dado exposto sem login, com auditoria (LGPD).
+
+**A conferir antes de produção:** revisão de segurança e privacidade da página e do token.
+
+### D38 — Anexos em interface S3, com região no Brasil
+
+**Data:** 2026-11-25. Decidido pelo dono do produto em [#36](https://github.com/Mendesoz/UNSUS/issues/36#issuecomment-7167551936) (opção A).
+
+**Decisão:**
+- PDFs assinados, documentos importados e anexos ficam em armazenamento compatível com S3, por trás de uma interface própria.
+- Em produção, a região é no Brasil. O fornecedor ainda não foi escolhido (D39).
+- No desenvolvimento e no CI, um contêiner compatível com S3 de licença aberta.
+
+### D39 — Hospedagem de produção só quando houver cliente
+
+**Data:** 2026-11-25. Decidido pelo dono do produto em [#37](https://github.com/Mendesoz/UNSUS/issues/37#issuecomment-7167555198).
+
+**Decisão:** a contratação fica para quando houver necessidade comercial. Antes da produção, comparar custos e requisitos de LGPD de duas opções.
+
+### D40 — Modelo único de assinatura do paciente
+
+**Data:** 2026-11-25. Decidido pelo dono do produto em [#38](https://github.com/Mendesoz/UNSUS/issues/38#issuecomment-7167577894) (opção A).
+
+**Decisão:** o termo de consentimento e a autorização da Rede (#25) usam o mesmo modelo de assinatura do paciente: código no celular, gov.br (avançada) ou manuscrita digitalizada na recepção.
+
+**A conferir antes do termo:** a validade jurídica de cada forma para cada documento.
+
+### D41 — Primeiro importador conforme o primeiro cliente
+
+**Data:** 2026-11-25. Decidido pelo dono do produto em [#40](https://github.com/Mendesoz/UNSUS/issues/40#issuecomment-7167558028).
+
+**Decisão:** o sistema de origem do primeiro importador é o do primeiro cliente, com acesso autorizado ao export garantido por ele.
+
+**O que muda:** o mapeamento (#75) e o importador (#76) esperam o cliente definido.
+
+### D42 — Sem Manchester na primeira versão da triagem
+
+**Data:** 2026-11-25. Decidido pelo dono do produto em [#43](https://github.com/Mendesoz/UNSUS/issues/43#issuecomment-7167562541) (opção B).
+
+**Decisão:** a triagem usa só protocolos públicos (Ministério, estaduais, da instituição). O Manchester só entra com licença, antes de ser incorporado.
 
 ## Decisões técnicas da Fase 1
 
