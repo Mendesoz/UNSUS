@@ -62,7 +62,7 @@ jobs:
     name: Guia de onboarding em dia
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Conferir docs/ONBOARDING.md
         run: sh scripts/conferir-onboarding.sh
 
