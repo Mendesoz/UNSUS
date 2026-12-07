@@ -65,7 +65,7 @@ services:
     # exportação FHIR. Na primeira validação ele baixa o pacote do FHIR R4
     # (packages.fhir.org); o volume guarda o pacote para as próximas. Ele
     # carrega o R5 e o R4 na memória: com menos de 3 GB, cai por falta de heap.
-    image: markiantorno/validator-wrapper:1.0.84
+    image: markiantorno/validator-wrapper:1.0.87
     restart: unless-stopped
     environment:
       JAVA_TOOL_OPTIONS: "-Xmx3g"
